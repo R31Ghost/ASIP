@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>A SIP — Signal</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="desk" aria-label="Simulated desktop">
+      <canvas id="paper" aria-hidden="true"></canvas>
+      <section id="pad" aria-label="Scratchpad">
+        <header>
+          <svg viewBox="0 0 40 30" aria-hidden="true" width="33">
+            <path
+              fill="currentColor"
+              d="M1 21 7 9h5L6 21zm7 5L18 4h5L13 26zm8 4L30 0h5L21 30z
+          m10-4L36 4h4L31 26z"
+            />
+          </svg>
+          <b>Scratchpad</b>
+          <button id="hide" title="Minimize" aria-label="Minimize">
+            −
+          </button>
+        </header>
+        <article>
+          <div class="row">
+            <span id="project" class="mono grow"></span>
+            <button id="before" aria-label="Previous focus">←</button>
+            <button id="after" aria-label="Next focus">→</button>
+          </div>
+          <button id="title"></button>
+          <textarea
+            id="notes"
+            aria-label="Task notes"
+            spellcheck="false"
+          ></textarea>
+          <div id="links" class="actions"></div>
+        </article>
+      </section>
+      <section id="sip" aria-label="A SIP">
+        <div id="top">
+          <button
+            id="line"
+            aria-expanded="false"
+            aria-controls="bar"
+          ></button>
+          <div class="apps">
+            <button id="write" title="Scratchpad" aria-label="Scratchpad">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 15 16 4l4 4L9 19l-5 1z" />
+              </svg>
+            </button>
+            <button id="list" title="To do" aria-label="To do">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m2 6 2 2 4-5M11 6h11
+          M2 13l2 2 4-5m3 3h11M2 20h20"
+                />
+              </svg>
+            </button>
+            <button
+              id="all"
+              title="All sessions"
+              aria-label="All sessions"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="m3 5 7 7-7 7m10-1h9" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="ask" hidden aria-live="polite">
+          <button id="question"></button>
+          <button id="ok"></button>
+        </div>
+        <canvas id="trace" aria-hidden="true" hidden></canvas>
+        <section id="bar" hidden>
+          <header>
+            <b>ASIP</b><span class="mono">Signal / 10</span>
+            <button id="punch">Punch in</button>
+            <button id="tools" aria-label="Settings" title="Settings">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+                <circle cx="9.5" cy="7" r="2.5" />
+                <circle cx="14.5" cy="17" r="2.5" />
+              </svg>
+            </button>
+            <button id="fold" aria-label="Close panel">×</button>
+          </header>
+          <div id="modules">
+            <div id="tasks">
+              <button id="todob">To do <span>→</span></button>
+              <div id="focus"></div>
+            </div>
+            <section id="timer" aria-label="Focus timer">
+              <div id="clock">
+                <svg viewBox="0 0 100 100" aria-hidden="true"></svg>
+                <time>25:00</time>
+              </div>
+              <div class="actions">
+                <button id="start">Start</button>
+                <button id="pause" disabled>Pause</button>
+                <button
+                  id="reset"
+                  title="Reset timer"
+                  aria-label="Reset timer"
+                >
+                  ↺
+                </button>
+              </div>
+            </section>
+          </div>
+          <div id="channels"></div>
+        </section>
+      </section>
+    </main>
+    <footer>
+      <div class="mono">ASIP <span>/</span> SIGNAL 10</div>
+      <button id="toggle">Open panel</button>
+      <button id="sim">Simulator →</button>
+    </footer>
+    <dialog aria-labelledby="heading">
+      <header>
+        <button id="back" aria-label="Back">←</button>
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="Close">×</button>
+      </header>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script src="./data.js"></script>
+    <script src="./tasks.js"></script>
+    <script src="./signal.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
