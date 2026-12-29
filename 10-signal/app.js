@@ -1,306 +1,186 @@
-const dialog = $("dialog");
-const pad = (n) => String(n).padStart(2, "0");
+/* Signal. The only file that knows both sides: it tells the views what the
+   features say, and the features what somebody pressed.
+
+   features    ../kit/features: tasks, sessions, timer, punch, attention,
+               presence
+   visuals     ./views, and ../kit/views and ../kit/effects */
+"use strict";
+
+/* ---------- what it can do ---------- */
+const tasks = Kit.features.tasks(S);
+const sessions = Kit.features.sessions(() => S.ses);
+const timer = Kit.features.timer();
+const punch = Kit.features.punch(S);
+const ses = sessions.find;
+const sheet = Kit.views.sheet(Kit.$("dialog"), {
+  title: Kit.$("#heading"), body: Kit.$("#content"),
+  back: Kit.$("#back"), close: Kit.$("#close"),
+});
+const presence = Kit.features.presence({ may: () => !sheet.open });
+const attention = Kit.features.attention([
+  () => S.br.drive && {
+    key: "drive", broken: true, text: "Google Drive disconnected",
+    button: "Inspect", look: inspect, act: inspect,
+  },
+  () => {
+    const s = sessions.waiting();
+    return s && {
+      key: s.id, text: s.ask, button: "Confirm",
+      look: () => openSession(s.id), act: () => answer(s),
+    };
+  },
+]);
+
+/* ---------- how it looks ---------- */
+const toast = Kit.views.toast(Kit.$("#toast"), {
+  into: () => (sheet.open ? Kit.$("dialog") : document.body),
+});
+const say = toast.show;
+const line = Signal.line({
+  onRest: presence.rest, onPass: presence.pass, onOpen: presence.show,
+  onKey: (key) => ({ write, list: () => todo.list(), all })[key](),
+});
+const alert = Signal.alert({
+  from: line.el, trace: Kit.effects.trace(Kit.$("#trace")),
+});
+const panel = Signal.panel({ line: line.el, onClose: presence.hide });
+const dial = Signal.timer({
+  onStart() {
+    timer.start();
+    did("timer");
+  },
+  onPause: timer.pause, onReset: timer.reset,
+});
+const sheets = Signal.sheets({ sheet, onSession: openSession });
+const todo = Signal.todo({
+  sheet, tasks, say, onSession: openSession, onNote: showNote,
+  sessionsOf: (task) => sessions.on(task).map(named),
+  changed(step) {
+    if (step) did(step);
+    refresh();
+  },
+});
+const focus = Signal.focus({
+  onPick: (id) => pick(tasks.follow(id)),
+  onEdit: (id) => todo.one(id), onList: todo.list,
+});
+const channels = Signal.channels({
+  onTool: all, onSession: openSession,
+});
+const pad = Signal.scratchpad({
+  onStep: (by) => tasks.step(by) && pick(),
+  onTitle: () => todo.one(tasks.current()?.id),
+  onWrite: (text) => save(tasks.current(), text),
+  onSession: openSession,
+});
+
+/* ---------- one leads to the other ---------- */
+const named = (s) => ({ ...s, tool: H[s.app].name, word: sessions.word(s) });
+const noteOf = (t) => (t?.note ? S.notes[t.note] : "");
 function did(step) {
   if (S.done[step]) return;
   S.done[step] = 1;
   drawBar();
 }
-let toastTimer;
-function notify(text) {
-  const toast = $("#toast");
-  (dialog.open ? dialog : document.body).append(toast);
-  toast.textContent = text;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.textContent = ""), 2200);
-}
-function showPanel(title, html, back) {
-  $("#heading").textContent = title;
-  $("#content").innerHTML = html;
-  $("#content").scrollTop = 0;
-  $("#back").hidden = !back;
-  $("#back").onclick = back || null;
-  $("#toast").textContent = "";
-  if (!dialog.open) dialog.showModal();
-  $("#close").focus();
-}
-$("#close").onclick = () => dialog.close();
-dialog.onclick = (e) => {
-  if (e.target !== dialog) return;
-  const r = dialog.getBoundingClientRect();
-  if (
-    e.clientX < r.left ||
-    e.clientX > r.right ||
-    e.clientY < r.top ||
-    e.clientY > r.bottom
-  )
-    dialog.close();
-};
-dialog.onclose = () => {
-  if (!$("#sip").matches(":hover")) scheduleFold();
-};
-function setFocus(id) {
-  S.lead = id;
+function pick() {
   did("pick");
   refresh();
 }
-function step(delta) {
-  const n = S.focus.length;
-  if (n > 1)
-    setFocus(S.focus[(S.focus.indexOf(active().id) + n + delta) % n]);
-}
-function saveNote(t, text) {
-  if (!t.note) t.note = "Scratchpad " + t.id;
+function save(t, text) {
+  t.note ||= "Scratchpad " + t.id;
   S.notes[t.note] = text;
   did("note");
   Desk.draw();
 }
 function showNote(t, back) {
-  showPanel(
-    t.note,
-    `<textarea id="memo" aria-label="Edit note"
- >${esc(S.notes[t.note])}</textarea>`,
-    back,
-  );
-  $("#memo").oninput = (e) => {
-    saveNote(t, e.target.value);
-    if (t === active()) $("#notes").value = e.target.value;
-  };
+  sheets.note(t.note, noteOf(t), (text) => {
+    save(t, text);
+    if (t === tasks.current()) pad.write(text);
+  }, back);
 }
-$("#before").onclick = () => step(-1);
-$("#after").onclick = () => step(1);
-$("#write").onclick = () => {
-  fold();
+function write() {
+  presence.hide();
   Desk.show("pad");
-};
-$("#notes").oninput = (e) => saveNote(active(), e.target.value);
-$("#title").onclick = () => openTask(active()?.id);
-$("#list").onclick = $("#todob").onclick = openTasks;
-
-// Only when the text is different, or the cursor would jump to the end.
-function showNotes(t) {
-  const text = t?.note ? S.notes[t.note] : "";
-  if ($("#notes").value !== text) $("#notes").value = text;
 }
-function showFocus() {
-  const t = active();
-  $("#line").textContent = $("#title").textContent =
-    t?.title || "Pick a focus";
-  $("#project").textContent = t?.proj || "Personal";
-  $("#before").disabled = $("#after").disabled = S.focus.length < 2;
-  $("#notes").disabled = !t;
-  showNotes(t);
-  $("#notes").placeholder = t
-    ? "Start a note…"
-    : "Choose a task from To do.";
-  $("#links").replaceChildren();
-  for (const s of S.ses.filter((s) => s.task === t?.id)) {
-    const link = document.createElement("button");
-    link.textContent = H[s.app].name + " / " + s.id + " →";
-    link.onclick = () => openSession(s.id);
-    $("#links").append(link);
-  }
-  $("#focus").replaceChildren();
-  S.focus.forEach((id, i) => {
-    const button = document.createElement("button");
-    button.className = id === t.id ? "current" : "";
-    button.innerHTML = `<span class="mono">${pad(i + 1)}</span>
-   <strong>${esc(task(id).title)}</strong>`;
-    button.title = id === t.id ? "Edit task" : "Switch focus";
-    button.onclick = () => (id === t.id ? openTask(id) : setFocus(id));
-    $("#focus").append(button);
-  });
-}
-let lastAlert = "";
-const pending = () => S.ses.find((s) => s.st === "pending");
-function alertLine() {
-  const s = pending();
-  const key = S.br.drive ? "drive" : s?.id || "";
-  if (key === lastAlert) return;
-  lastAlert = key;
-  const ask = $("#ask");
-  if (!key) {
-    ask.hidden = true;
-    trace(true);
-    return;
-  }
-  ask.hidden = false;
-  ask.classList.toggle("err", !!S.br.drive);
-  $("#question").textContent = S.br.drive
-    ? "Google Drive disconnected"
-    : s.ask;
-  $("#question").onclick = S.br.drive ? inspect : () => openSession(s.id);
-  $("#ok").textContent = S.br.drive ? "Inspect" : "Confirm";
-  $("#ok").onclick = S.br.drive ? inspect : () => answer(s, true);
-  trace();
-  if (moves("trace"))
-    ask.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: beat * 0.5,
-      delay: beat,
-      fill: "backwards",
-    });
-}
-function inspect() {
-  showPanel(
-    "Google Drive",
-    `
-   <p>Claude cannot read files. Other tools are still connected.</p>
-   <button id="fix" class="primary">Reconnect</button>`,
-  );
-  $("#fix").onclick = () => {
-    delete S.br.drive;
-    dialog.close();
-    refresh();
-    notify("Google Drive reconnected");
-  };
-}
-function answer(s, yes) {
-  if (s.st !== "pending") return;
-  Desk.answer(s, yes);
-  did("confirm");
+function all(app) {
+  sheets.sessions(H[app]?.name || "All sessions", sessions.of(app).map(named));
 }
 /* A session is in the window of its app. */
 function openSession(id) {
-  dialog.close();
-  fold();
+  sheet.close();
+  presence.hide();
   Desk.show(ses(id).app, id);
   did("jump");
 }
-function sessions(a) {
-  const rows = S.ses.filter((s) => !a || s.app === a);
-  showPanel(
-    H[a]?.name || "All sessions",
-    rows
-      .map(
-        (s) => `
-   <button class="row task-link" data-session="${s.id}">
-     <span class="grow"><small>${H[s.app].name} / ${s.id}</small>
-     <br>${esc(s.title)}</span><small>${word(s)}</small>
-   </button>`,
-      )
-      .join(""),
-  );
-  for (const el of document.querySelectorAll("[data-session]")) {
-    el.onclick = () => openSession(el.dataset.session);
-  }
+function answer(s) {
+  if (s.st !== "pending") return;
+  Desk.answer(s, true);
+  did("confirm");
 }
-$("#all").onclick = () => sessions();
-function channels() {
-  $("#channels").replaceChildren();
-  for (const [a, agent] of Object.entries(H)) {
-    const channel = document.createElement("section");
-    const title = document.createElement("button");
-    title.textContent = agent.name;
-    title.onclick = () => sessions(a);
-    channel.append(title);
-    for (const s of S.ses.filter((s) => s.app === a)) {
-      const b = document.createElement("button");
-      b.className = "point " + s.st;
-      b.title = s.title + " · " + word(s);
-      b.setAttribute("aria-label", s.id + " " + b.title);
-      b.innerHTML = "<i></i>" + s.id;
-      b.onclick = () => openSession(s.id);
-      channel.append(b);
-    }
-    $("#channels").append(channel);
-  }
+function inspect() {
+  sheets.connection(() => {
+    delete S.br.drive;
+    sheet.close();
+    refresh();
+    say("Google Drive reconnected");
+  });
 }
 function refresh() {
+  const t = tasks.current();
   document.body.className = S.os === "mac" ? "mac" : "";
-  $("#sip").hidden = !!S.hid;
-  showFocus();
-  channels();
-  alertLine();
+  Kit.$("#sip").hidden = !!S.hid;
+  line.draw(t);
+  focus.draw(tasks.inFocus(), t);
+  pad.draw(t, {
+    note: noteOf(t), several: S.focus.length > 1,
+    sessions: sessions.on(t?.id).map(named),
+  });
+  channels.draw(H, sessions);
+  alert.draw(attention());
   Desk.draw();
   drawBar();
 }
-$("#punch").onclick = () => {
-  if (S.punch === "out") {
-    S.punch = "in";
-    $("#punch").textContent = "Punch out";
-    notify("Pulled sample changes · This computer is in charge");
-  } else {
-    showPanel(
-      "Punch out",
-      `<p>Push changes and release this computer?</p>
-     <button id="release" class="primary">Punch out</button>`,
-    );
-    $("#release").onclick = () => {
-      S.punch = "out";
-      $("#punch").textContent = "Punch in";
-      dialog.close();
-      notify("Sample changes pushed · Lock released");
-    };
-  }
-};
 
-let minutes = 25,
-  seconds = minutes * 60,
-  deadline,
-  interval;
-function paintTimer() {
-  if (!opened) return;
-  $("time").textContent =
-    pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
-  $("#start").disabled = !!deadline;
-  $("#pause").disabled = !deadline;
-  $("#clock svg").style.setProperty("--left", seconds / (minutes * 60));
-}
-function pause() {
-  clearInterval(interval);
-  deadline = 0;
-  paintTimer();
-}
-function tick() {
-  seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-  if (!seconds) pause();
-  else paintTimer();
-}
-$("#start").onclick = () => {
-  if (!seconds) seconds = minutes * 60;
-  deadline = Date.now() + seconds * 1000;
-  interval = setInterval(tick, 1000);
-  paintTimer();
-  did("timer");
-};
-$("#pause").onclick = pause;
-$("#reset").onclick = () => {
-  seconds = minutes * 60;
-  pause();
-};
-$("#clock svg").innerHTML =
-  Array.from(
-    { length: 60 },
-    (_, i) =>
-      `<path d="M50 2v${i % 5 ? 4 : 8}" transform="rotate(${6 * i} 50 50)"/>`,
-  ).join("") + '<circle cx="50" cy="50" r="38" pathLength="1"/>';
-$("#tools").onclick = () => {
-  showPanel(
-    "Settings",
-    `<div class="stack">
-   <label>Minutes per focus
-     <input id="minutes" type="number" min="1" max="60"
-       value="${minutes}"></label>
-   <p>Changing the duration resets the timer.</p>
-   <label><input id="wave" type="checkbox"> Alert waveform</label>
-   <label><input id="spread" type="checkbox"> Panel transitions</label>
-   <small>Reduced motion on your device overrides both effects.</small>
- </div>`,
-  );
-  $("#minutes").onchange = (e) => {
-    minutes = Math.min(60, Math.max(1, Math.round(+e.target.value)));
-    e.target.value = minutes;
-    $("#reset").click();
-  };
-  for (const [selector, key] of [
-    ["#wave", "trace"],
-    ["#spread", "panel"],
-  ]) {
-    $(selector).checked = motion[key];
-    $(selector).onchange = (e) => (motion[key] = e.target.checked);
+presence.changed.on((open) => {
+  line.open(open);
+  if (open) did("open");
+  drawBar();
+  if (open) dial.draw(timer);
+  if (open) panel.show();
+  else panel.hide();
+});
+// A closed panel draws nothing, so the timer only shows while it is open.
+timer.changed.on(() => presence.open && dial.draw(timer));
+sheet.changed.on((open) => {
+  if (open) toast.clear();
+  else if (!Kit.$("#sip").matches(":hover")) presence.leave();
+});
+Kit.$("#sip").onpointerenter = presence.stay;
+Kit.$("#sip").onpointerleave = (e) =>
+  e.pointerType === "mouse" && presence.leave();
+document.addEventListener("pointerdown", (e) =>
+  presence.press(!!e.target.closest("#sip,#demo"), e.pointerType !== "mouse"),
+);
+Kit.$("#punch").onclick = () => {
+  const label = (text) => (Kit.$("#punch").textContent = text);
+  if (!punch.in) {
+    punch.punchIn();
+    label("Punch out");
+    return say("Pulled sample changes · This computer is in charge");
   }
+  sheets.punchOut(() => {
+    punch.punchOut();
+    label("Punch in");
+    sheet.close();
+    say("Sample changes pushed · Lock released");
+  });
 };
+Kit.$("#tools").onclick = () =>
+  sheets.settings(timer.minutes, timer.last, {
+    trace: "Alert waveform", panel: "Panel transitions",
+  });
 
-// The bar below the desktop, and what it can do.
+/* ---------- the bar below the desktop ---------- */
 const STEPS = [
   ["confirm", "Something needs you. Press Confirm, and Claude carries on."],
   ["open", "Rest on the focus. Every AI tool gets a channel."],
@@ -319,22 +199,18 @@ const BREAKS = [
 let breaking = false;
 function drawBar() {
   Desk.bar({
-    steps: STEPS,
-    done: S.done,
-    breaks: BREAKS,
-    on: S.br,
-    open: breaking,
+    steps: STEPS, done: S.done, breaks: BREAKS, on: S.br, open: breaking,
     extras: `<button class="b" data-do="panel">
-      ${opened ? "Close" : "Open"} panel</button>`,
+      ${presence.open ? "Close" : "Open"} panel</button>`,
   });
 }
 const A = {
-  panel: () => (opened ? fold() : openPanel()),
+  panel: () => (presence.open ? presence.hide() : presence.show()),
   tour() {
     const next = STEPS.find(([step]) => !S.done[step])?.[0];
     breaking = !next;
     drawBar();
-    if (/jump|pick|timer|open/.test(next)) openPanel();
+    if (/jump|pick|timer|open/.test(next)) presence.show();
     if (next === "note") Desk.show("pad");
   },
   os(which) {
@@ -357,14 +233,14 @@ const A = {
   evAsk() {
     breaking = false;
     const s = S.ses.find((s) => s.app === "claude" && s.st !== "pending");
-    if (S.br.drive) notify("Inspect the connection first");
+    if (S.br.drive) say("Inspect the connection first");
     if (s) Desk.ask(s, "Post the summary to #sky-harbor?");
   },
   evDone() {
     breaking = false;
     const s = S.ses.find((s) => s.st === "busy");
     if (s) Desk.finish(s);
-    else notify("Nothing is working right now.");
+    else say("Nothing is working right now.");
     drawBar();
   },
   reset: () => location.reload(),
@@ -381,8 +257,7 @@ document.addEventListener("click", (e) => {
   else if (breaking && !e.target.closest("#brk")) A.brkP();
 });
 
-// What the desktop around the panel needs from it.
-const CODES = { claude: "Q", code: "C", gpt: "G", gemini: "M" };
+/* ---------- what the desktop needs from the panel ---------- */
 const host = {
   S: () => S,
   title: (s) => `${s.title} [${s.id}]`,
@@ -391,14 +266,12 @@ const host = {
   clear: () => 96,
   answered: () => did("confirm"),
   done: (s) => (s.st = "done"),
-  noted: () => showNotes(active()),
+  noted: () => pad.write(noteOf(tasks.current())),
   create(app, text) {
-    const last = S.ses
-      .filter((s) => s.app === app)
-      .map((s) => +s.id.slice(1));
-    const id = CODES[app] + (Math.max(...last) + 1);
-    const s = session(id, app, active()?.id, text.slice(0, 40), []);
-    s.proj = active()?.proj;
+    const t = tasks.current();
+    const id = sessions.next(app, H[app].letter);
+    const s = session(id, app, t?.id, text.slice(0, 40), []);
+    s.proj = t?.proj;
     S.ses.push(s);
     return s;
   },
@@ -409,15 +282,16 @@ const host = {
     refresh();
     return true;
   },
-  own: { pad: { el: $("#pad"), pinned: true } },
+  own: { pad: { el: pad.el, pinned: true } },
 };
-Desk.addApp("pad", "Scratchpad", "#ff8a52", "#c8410c", [
-  0.3, 0.25, 0.42, 0.56,
-], '<path d="m4 16 4-9h3l-4 9zm6 2 4-13h3l-4 13zm7-3 3-8h2l-3 8z"/>');
+Desk.addApp("pad", {
+  name: "Scratchpad", colours: ["#ff8a52", "#c8410c"],
+  opens: [0.3, 0.25, 0.42, 0.56],
+  drawing: '<path d="m4 16 4-9h3l-4 9zm6 2 4-13h3l-4 13zm7-3 3-8h2l-3 8z"/>',
+});
 document.addEventListener("keydown", (e) => {
-  if (dialog.open || e.target.matches("input,textarea") || e.repeat)
-    return;
-  if (e.key === "Escape") fold();
+  if (sheet.open || e.target.matches("input,textarea") || e.repeat) return;
+  if (e.key === "Escape") presence.hide();
 });
 Desk.start(host);
 refresh();

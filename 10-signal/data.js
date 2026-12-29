@@ -1,16 +1,14 @@
-// All conversations, projects and notes are fictional.
-const $ = (selector) => document.querySelector(selector);
-function esc(text) {
-  return String(text).replace(
-    /[&<>"']/g,
-    (c) => "&#" + c.charCodeAt(0) + ";",
-  );
-}
+/* The made-up day. Only data: all conversations, projects and notes are
+   fictional. */
+"use strict";
+const Signal = {}; // the views of this mock add themselves here
+
+/* The AI tools, and the letter their session IDs start with. */
 const H = {
-  claude: { name: "Claude" },
-  code: { name: "Claude Code" },
-  gpt: { name: "GPT" },
-  gemini: { name: "Gemini CLI" },
+  claude: { name: "Claude", letter: "Q" },
+  code: { name: "Claude Code", letter: "C" },
+  gpt: { name: "GPT", letter: "G" },
+  gemini: { name: "Gemini CLI", letter: "M" },
 };
 function makeTask(
   id,
@@ -137,14 +135,4 @@ When a connection breaks, name it and offer one way back.`,
     ),
   ],
 };
-const ses = (id) => S.ses.find((s) => s.id === id);
-const task = (id) => S.tasks.find((t) => t.id === id);
-for (const s of S.ses) s.proj = task(s.task).proj;
-const active = () => task(S.lead || S.focus[0]);
-const word = (s) =>
-  ({
-    busy: "Working",
-    idle: "Idle",
-    pending: "Waiting",
-    done: "Done",
-  })[s.st];
+for (const s of S.ses) s.proj = S.tasks.find((t) => t.id === s.task).proj;
