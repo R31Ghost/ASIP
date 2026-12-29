@@ -1,5 +1,10 @@
 const dialog = $("dialog");
 const pad = (n) => String(n).padStart(2, "0");
+function did(step) {
+  if (S.done[step]) return;
+  S.done[step] = 1;
+  drawBar();
+}
 let toastTimer;
 function notify(text) {
   const toast = $("#toast");
@@ -35,6 +40,7 @@ dialog.onclose = () => {
 };
 function setFocus(id) {
   S.lead = id;
+  did("pick");
   refresh();
 }
 function step(delta) {
@@ -45,6 +51,8 @@ function step(delta) {
 function saveNote(t, text) {
   if (!t.note) t.note = "Scratchpad " + t.id;
   S.notes[t.note] = text;
+  did("note");
+  Desk.draw();
 }
 function showNote(t, back) {
   showPanel(
@@ -60,16 +68,19 @@ function showNote(t, back) {
 }
 $("#before").onclick = () => step(-1);
 $("#after").onclick = () => step(1);
-$("#hide").onclick = () => ($("#pad").hidden = true);
 $("#write").onclick = () => {
-  $("#pad").hidden = false;
   fold();
-  $("#notes").focus();
+  Desk.show("pad");
 };
 $("#notes").oninput = (e) => saveNote(active(), e.target.value);
 $("#title").onclick = () => openTask(active()?.id);
 $("#list").onclick = $("#todob").onclick = openTasks;
 
+// Only when the text is different, or the cursor would jump to the end.
+function showNotes(t) {
+  const text = t?.note ? S.notes[t.note] : "";
+  if ($("#notes").value !== text) $("#notes").value = text;
+}
 function showFocus() {
   const t = active();
   $("#line").textContent = $("#title").textContent =
@@ -77,7 +88,7 @@ function showFocus() {
   $("#project").textContent = t?.proj || "Personal";
   $("#before").disabled = $("#after").disabled = S.focus.length < 2;
   $("#notes").disabled = !t;
-  $("#notes").value = t?.note ? S.notes[t.note] : "";
+  showNotes(t);
   $("#notes").placeholder = t
     ? "Start a note…"
     : "Choose a task from To do.";
@@ -99,12 +110,11 @@ function showFocus() {
     $("#focus").append(button);
   });
 }
-let broken = false;
 let lastAlert = "";
 const pending = () => S.ses.find((s) => s.st === "pending");
 function alertLine() {
   const s = pending();
-  const key = broken ? "drive" : s?.id || "";
+  const key = S.br.drive ? "drive" : s?.id || "";
   if (key === lastAlert) return;
   lastAlert = key;
   const ask = $("#ask");
@@ -114,13 +124,13 @@ function alertLine() {
     return;
   }
   ask.hidden = false;
-  ask.classList.toggle("err", broken);
-  $("#question").textContent = broken
+  ask.classList.toggle("err", !!S.br.drive);
+  $("#question").textContent = S.br.drive
     ? "Google Drive disconnected"
     : s.ask;
-  $("#question").onclick = broken ? inspect : () => openSession(s.id);
-  $("#ok").textContent = broken ? "Inspect" : "Confirm";
-  $("#ok").onclick = broken ? inspect : () => answer(s, true);
+  $("#question").onclick = S.br.drive ? inspect : () => openSession(s.id);
+  $("#ok").textContent = S.br.drive ? "Inspect" : "Confirm";
+  $("#ok").onclick = S.br.drive ? inspect : () => answer(s, true);
   trace();
   if (moves("trace"))
     ask.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -137,53 +147,23 @@ function inspect() {
    <button id="fix" class="primary">Reconnect</button>`,
   );
   $("#fix").onclick = () => {
-    broken = false;
+    delete S.br.drive;
     dialog.close();
     refresh();
     notify("Google Drive reconnected");
   };
 }
-function answer(s, yes, back) {
+function answer(s, yes) {
   if (s.st !== "pending") return;
-  s.log.push(s.ask, yes ? "Approved" : "Declined");
-  s.st = yes ? "busy" : "idle";
-  refresh();
-  if (dialog.open) openSession(s.id, back);
+  Desk.answer(s, yes);
+  did("confirm");
 }
-function openSession(id, back) {
-  const s = ses(id);
-  showPanel(
-    H[s.app].name + " / " + id,
-    `
-   <div class="stack">
-     <small>${word(s)}</small><h2>${esc(s.title)}</h2>
-     ${s.log.map((line) => "<p>" + esc(line) + "</p>").join("")}
-     ${
-       s.st === "pending"
-         ? `<strong>${esc(s.ask)}</strong>
-       <div class="actions">
-         <button id="yes" class="primary">Confirm</button>
-         <button id="no">Decline</button>
-       </div>`
-         : `<button id="run">
-         ${s.st === "busy" ? "Finish" : "Run"}</button>`
-     }
-     <button id="linked">Task · ${esc(task(s.task).title)} →</button>
-   </div>`,
-    back,
-  );
-  $("#linked").onclick = () =>
-    openTask(s.task, () => openSession(id, back));
-  if (s.st === "pending") {
-    $("#yes").onclick = () => answer(s, true, back);
-    $("#no").onclick = () => answer(s, false, back);
-  } else {
-    $("#run").onclick = () => {
-      s.st = s.st === "busy" ? "done" : "busy";
-      refresh();
-      openSession(id, back);
-    };
-  }
+/* A session is in the window of its app. */
+function openSession(id) {
+  dialog.close();
+  fold();
+  Desk.show(ses(id).app, id);
+  did("jump");
 }
 function sessions(a) {
   const rows = S.ses.filter((s) => !a || s.app === a);
@@ -200,7 +180,7 @@ function sessions(a) {
       .join(""),
   );
   for (const el of document.querySelectorAll("[data-session]")) {
-    el.onclick = () => openSession(el.dataset.session, () => sessions(a));
+    el.onclick = () => openSession(el.dataset.session);
   }
 }
 $("#all").onclick = () => sessions();
@@ -225,9 +205,13 @@ function channels() {
   }
 }
 function refresh() {
+  document.body.className = S.os === "mac" ? "mac" : "";
+  $("#sip").hidden = !!S.hid;
   showFocus();
   channels();
   alertLine();
+  Desk.draw();
+  drawBar();
 }
 $("#punch").onclick = () => {
   if (S.punch === "out") {
@@ -276,6 +260,7 @@ $("#start").onclick = () => {
   deadline = Date.now() + seconds * 1000;
   interval = setInterval(tick, 1000);
   paintTimer();
+  did("timer");
 };
 $("#pause").onclick = pause;
 $("#reset").onclick = () => {
@@ -314,35 +299,125 @@ $("#tools").onclick = () => {
     $(selector).onchange = (e) => (motion[key] = e.target.checked);
   }
 };
-$("#sim").onclick = () => {
-  showPanel(
-    "Simulator",
-    `<div class="stack">
-   <p>Hover or tap the focus to open Signal. Choose a numbered point
-   to jump to its session.</p>
-   <p>All data is made up. Notes and edits last until reload.</p>
-   <button id="request">Request approval</button>
-   <button id="break">
-     ${broken ? "Reconnect" : "Disconnect"} Google Drive</button>
-   <button id="restart">Reset demo</button>
- </div>`,
-  );
-  $("#request").onclick = () => {
-    ses("Q42").st = "pending";
-    dialog.close();
-    if (broken) notify("Inspect the connection first");
+
+// The bar below the desktop, and what it can do.
+const STEPS = [
+  ["confirm", "Something needs you. Press Confirm, and Claude carries on."],
+  ["open", "Rest on the focus. Every AI tool gets a channel."],
+  ["jump", "Choose a numbered point to land in that session."],
+  ["pick", "Open To do and pick another focus."],
+  ["note", "Write in the scratchpad. Each task keeps its own note."],
+  ["timer", "Start the focus timer in the open panel."],
+];
+const BREAKS = [
+  [
+    "drive",
+    "Google Drive disconnects",
+    "A pink line names it. Inspect it to reconnect.",
+  ],
+];
+let breaking = false;
+function drawBar() {
+  Desk.bar({
+    steps: STEPS,
+    done: S.done,
+    breaks: BREAKS,
+    on: S.br,
+    open: breaking,
+    extras: `<button class="b" data-do="panel">
+      ${opened ? "Close" : "Open"} panel</button>`,
+  });
+}
+const A = {
+  panel: () => (opened ? fold() : openPanel()),
+  tour() {
+    const next = STEPS.find(([step]) => !S.done[step])?.[0];
+    breaking = !next;
+    drawBar();
+    if (/jump|pick|timer|open/.test(next)) openPanel();
+    if (next === "note") Desk.show("pad");
+  },
+  os(which) {
+    S.os = which;
     refresh();
-  };
-  $("#break").onclick = () => {
-    broken = !broken;
-    dialog.close();
+  },
+  brkP() {
+    breaking = !breaking;
+    drawBar();
+  },
+  brk() {
+    breaking = false;
+    host.fail(!S.br.drive);
+  },
+  fixAll() {
+    breaking = false;
+    host.fail(false);
+    drawBar();
+  },
+  evAsk() {
+    breaking = false;
+    const s = S.ses.find((s) => s.app === "claude" && s.st !== "pending");
+    if (S.br.drive) notify("Inspect the connection first");
+    if (s) Desk.ask(s, "Post the summary to #sky-harbor?");
+  },
+  evDone() {
+    breaking = false;
+    const s = S.ses.find((s) => s.st === "busy");
+    if (s) Desk.finish(s);
+    else notify("Nothing is working right now.");
+    drawBar();
+  },
+  reset: () => location.reload(),
+  tray() {
+    S.hid = !S.hid;
     refresh();
-  };
-  $("#restart").onclick = () => location.reload();
+  },
+  jump: openSession,
+  note: (name) => Desk.show("obsidian", name),
 };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-do]");
+  if (b) A[b.dataset.do](b.dataset.id);
+  else if (breaking && !e.target.closest("#brk")) A.brkP();
+});
+
+// What the desktop around the panel needs from it.
+const CODES = { claude: "Q", code: "C", gpt: "G", gemini: "M" };
+const host = {
+  S: () => S,
+  title: (s) => `${s.title} [${s.id}]`,
+  tools: () => Object.keys(H),
+  draw: () => refresh(),
+  clear: () => 96,
+  answered: () => did("confirm"),
+  done: (s) => (s.st = "done"),
+  noted: () => showNotes(active()),
+  create(app, text) {
+    const last = S.ses
+      .filter((s) => s.app === app)
+      .map((s) => +s.id.slice(1));
+    const id = CODES[app] + (Math.max(...last) + 1);
+    const s = session(id, app, active()?.id, text.slice(0, 40), []);
+    s.proj = active()?.proj;
+    S.ses.push(s);
+    return s;
+  },
+  fail(on) {
+    if (on === !!S.br.drive) return false;
+    if (on) S.br.drive = 1;
+    else delete S.br.drive;
+    refresh();
+    return true;
+  },
+  own: { pad: { el: $("#pad"), pinned: true } },
+};
+Desk.addApp("pad", "Scratchpad", "#ff8a52", "#c8410c", [
+  0.3, 0.25, 0.42, 0.56,
+], '<path d="m4 16 4-9h3l-4 9zm6 2 4-13h3l-4 13zm7-3 3-8h2l-3 8z"/>');
 document.addEventListener("keydown", (e) => {
   if (dialog.open || e.target.matches("input,textarea") || e.repeat)
     return;
   if (e.key === "Escape") fold();
 });
+Desk.start(host);
 refresh();

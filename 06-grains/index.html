@@ -3,12 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A SIP attention mock</title>
 <meta name="claude:search" content="A working mock of A SIP, an attention-driven desktop panel for AI sessions, focus and to-dos. At rest only a small triangle, the current focus and quick keys remain at the top edge of the screen. Approvals and errors build themselves out of thousands of grains, then dissolve again. Rest on the focus to bring up the full panel. A bar below runs a short tour and switches on failures. UX prototype, ambient status display.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desktop/desktop.css"></head><body>
 <div id="port"><div id="size"><main id="desk" aria-label="Simulated desktop">
-<div id="wins"></div><div id="shell"></div><canvas id="fx"></canvas><div id="sip"></div><div id="tip" class="pn blk"></div><div id="ov" class="pn" role="dialog" aria-label="Panel"></div><div id="toast" role="status"></div><div id="menu"></div>
+<canvas id="fx"></canvas><div id="sip"></div><div id="tip" class="pn blk"></div><div id="ov" class="pn" role="dialog" aria-label="Panel"></div><div id="toast" role="status"></div><div id="menu"></div>
 </main></div></div>
 <div id="demo"></div><div id="brk"></div>
-<script src="morphdom.js"></script><script src="data.js"></script><script src="windows.js"></script><script src="app.js"></script>
+<script src="desktop/morphdom.js"></script><script src="desktop/wall.js"></script><script src="desktop/day.js"></script><script src="desktop/apps.js"></script><script src="desktop/windows.js"></script><script src="desktop/desktop.js"></script>
+<script src="data.js"></script><script src="settings.js"></script><script src="app.js"></script>
 </body></html>

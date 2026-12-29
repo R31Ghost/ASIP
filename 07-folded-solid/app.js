@@ -175,38 +175,43 @@ function pan(e){if(!small||fit||!e)return;const p=$('#port'),b=box(e),v=view(),x
 const touchy=matchMedia('(hover:none)').matches;
 const STEPS=[['confirm','Something needs you. Press Confirm, and it answers for you.','#ask'],['open',touchy?'Nothing needs you, so the rest is gone. Tap your focus to bring it up.':'Nothing needs you, so the rest is gone. Look at your focus, and it comes up.','#line'],['punchin','Turn the knob to punch in','#punch'],['jump','Each triangle is a session. Click one to land in it.','#fr-code .sts'],['mark','Press a letter, open a session’s details, and set its state','#fr-gpt .ltr'],['pick','Open to do and put a third task in focus','#todob'],['note','Open a focus, then its note, and follow a link','#focus'],['tool','Open Settings and add Gemini CLI','#gear'],['punchout','Press the knob again and punch out','#punch']];
 const BR=[['mcp','A connection goes down','Loud: it builds in pink. Put it aside, and one face of the mark stays pink.','#ask'],['disagree','Two checks disagree','Not urgent, so no motion. One face of the mark turns pink.','#line'],['adapter','An app update breaks one tool','Loud once. Then one face of the mark stays pink.','#ask'],['confirm','The app won’t come forward','Press Confirm. Enter is not sent blindly.','#ask'],['access','macOS blocks key presses','Press Confirm on the Mac desktop.','#ask'],['link','A session link is dead','Click the Claude session, then search by ID.','#fr-claude'],['remote','Hieda is unreachable','Loud once, then keep working. Try to punch out.','#ask'],['lock','The MacBook is punched in','Quiet. Everything turns read only until you decide.','#punch'],['replaced','A linked ticket is replaced','Open your first focus and look at its links.','#focus'],['note','A note is missing from the vault','Open your first focus and look at its note.','#focus']];
-function rDemo(){const n=STEPS.filter(s=>S.done[s[0]]).length,s=STEPS.find(s=>!S.done[s[0]]),b=Object.keys(S.br).length;
- patch($('#demo'),`<button class="tour" data-do="tour"><span class="pgr" aria-hidden="true">${STEPS.map(x=>`<i class="${S.done[x[0]]?'ok':''}"></i>`).join('')}</span><b class="el">${s?s[1]:'That’s the whole day. Now try breaking something.'}</b><em>${n} of ${STEPS.length}</em></button>${small?`<button class="db" data-do="fit">${fit?'True size':'Whole desktop'}</button>`:''}<div class="fs" title="Signal colour">${SIG.slice(0,3).map(([c,n])=>`<button class="${S.set.sig===c?'on':''}" style="background:${c}" data-do="set" data-id="sig" data-s="${c}" title="${n}" aria-label="${n} signal"></button>`).join('')}</div><div class="sg"><button class="${S.os==='win'?'on':''}" data-do="os" data-id="win">Windows</button><button class="${S.os==='mac'?'on':''}" data-do="os" data-id="mac">Mac</button></div><button class="db br ${brkOpen?'on':''}" data-do="brkP">Break it${b?` (${b})`:''}</button>`);
- patch($('#brk'),brkOpen?`<h2>Break it and watch the panel</h2><div class="g">${BR.map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!S.br[k]}" data-do="brk" data-id="${k}"><span><b>${l}</b><small>${d}</small></span><i class="tg"></i></button>`).join('')}</div><div class="ft"><button class="db" data-do="fixAll">Fix everything</button><button class="db" data-do="evAsk">New approval request</button><button class="db" data-do="evDone">Finish a session</button><button class="db" data-do="reset">Start over</button></div>`:'')}
-function rDesk(){document.body.className=S.os==='mac'?'mac':'';$('#desk').className=(S.os==='mac'?'mac':'')+(S.set.prog==='still'?' pst':'');$('#desk').style.setProperty('--sig',S.set.sig);const old=new Set([...document.querySelectorAll('.win')].map(x=>x.id)),t0=document.querySelector('.win.top')?.id;patch($('#wins'),rWins());patch($('#shell'),rShell());
- document.querySelectorAll('.win').forEach(w=>{if(!old.has(w.id))anim(w,[{opacity:0,transform:'translateY(26px) scale(.95)'},{opacity:1,transform:'none'}],{duration:340});else if(w.matches('.top')&&w.id!==t0)anim(w,[{transform:'scale(.978)'},{transform:'none'}],{duration:280})})}
+function rDemo(){Desk.bar({steps:STEPS,done:S.done,breaks:BR,on:S.br,open:brkOpen,fit:small?fit:null,
+ extras:`<div class="fs" title="Signal colour">${SIG.slice(0,3).map(([c,n])=>`<button class="${S.set.sig===c?'on':''}" style="background:${c}" data-do="set" data-id="sig" data-s="${c}" title="${n}" aria-label="${n} signal"></button>`).join('')}</div>`})}
+function rDesk(){document.body.className=S.os==='mac'?'mac':'';$('#desk').className=(S.os==='mac'?'mac':'')+(S.set.prog==='still'?' pst':'');$('#desk').style.setProperty('--sig',S.set.sig);Desk.draw()}
 function all(){rSip();rDesk();rOv();rDemo();try{localStorage.setItem('asip-mock-9',JSON.stringify(S.set))}catch{}}
 function spot(sel){if(S.hid)A.tray();if(ov)A.close();if(!$(sel)&&sel!=='#ask'&&sel!=='.pill'){S.pk=1;rSip()}const e=$(sel)||$('#line');if(!e)return;pan(e);later(()=>{const b=box(e),d=document.createElement('div');document.querySelectorAll('.spot').forEach(x=>x.remove());d.className='spot';d.style.cssText=`left:${b.x-5}px;top:${b.y-5}px;width:${b.w+10}px;height:${b.h+10}px`;$('#desk').append(d);later(()=>d.remove(),1900)},small?380:0)}
 const did=k=>{if(!S.done[k]){S.done[k]=1;rDemo()}};
-function show(a,v,p=1){const w=S.wins.find(w=>w.a===a);S.wins=S.wins.filter(x=>x!==w);S.wins.push({a,v:v??w?.v});rDesk();if(p)pan($('#w-'+a))}
+const show=(a,v,p=1)=>Desk.show(a,v,p);
+
+/* ---------- what the desktop around the panel needs from it ---------- */
+const wants=s=>S.set.notify&&S.set.harness.includes(s.app);
+const host={S:()=>S,title:full,tools:()=>S.set.harness,draw:()=>all(),show:e=>pan(e),answered(){did('confirm');all()},
+ done(s){if(wants(s))say(`${s.off?'Your chat':s.id} is finished.`,'o',['Jump','jump',s.id])},
+ own:{settings:{className:'own',html:SET,patch}},
+ create(app,text){const s={id:'o'+Date.now().toString(36),app,off:1,date:md(0),title:text.slice(0,40),mark:'',st:'idle',ago:'now',proj:'',log:[]};S.ses.push(s);return s},
+ fail(on){if(on===!!S.br.mcp)return false;if(on){S.br.mcp=1;delete S.ack?.mcp}else delete S.br.mcp;all();return true}};
 
 /* ---------- actions ---------- */
 let barWas=false;const open=(k,id='',app='')=>{barWas=!!$('#bar');ov={k,id,app,stick:1};tq='';rSip();rOv()};
-const ran={};function work(s,no){s.st='busy';s.mark='';s.ago='now';s.said=no?'Understood. I’ll leave it for now.':'Posted. I’ll pick up the next step.';clearTimeout(ran[s.id]);ran[s.id]=later(()=>{const x=ses(s.id);if(x?.st!=='busy')return;x.st='idle';all();if(S.set.notify)say(`${x.id} is finished.`,'o',['Jump','jump',x.id])},9000)}
 function sync(back,ms,ok,bad){S.punch=back==='in'?'syncin':'syncout';all();later(()=>{S.br.remote?bad():ok();S.fresh=1;all();S.fresh=0},ms)}
 function fly(id){const r=document.querySelector(`#ov [data-row="${id}"]`)||$('#ov .big');return r&&box(r)}
 function toFocus(i){if(S.focus.includes(i))return;const t=task(i);if(S.punch==='in'&&S.focus.length>=S.set.maxFocus)return open('swap',i);const a=fly(i);if(edit('Focus: '+t.title,()=>{t.b='today';S.focus.push(i);S.lead=i;touch(t)})){land(i,a);did('pick')}}
 function land(i,a){const e=$('#fo-'+i)||$('#gem');if(!a||!e||calm)return;const b=box(e),g=document.createElement('div');g.className='ghost';g.textContent=task(i).title;g.style.left=a.x+'px';g.style.top=a.y+6+'px';$('#desk').append(g);const m=g.animate([{transform:'none'},{transform:`translate(${(b.x+18-a.x)*.5}px,${(b.y-a.y)*.5+26}px) scale(1.05)`,offset:.45},{transform:`translate(${b.x+18-a.x}px,${b.y-a.y-6}px)`,opacity:1,offset:.9},{transform:`translate(${b.x+18-a.x}px,${b.y-a.y-6}px)`,opacity:0}],{duration:520,easing:'cubic-bezier(.5,0,.2,1)'});m.onfinish=()=>g.remove();e.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:560})}
 const A={
- noop(){},close(){ov=null;rSip();rOv()},
+ close(){ov=null;rSip();rOv()},
  jump(i){const s=ses(i);if(!s)return;did('jump');ov=null;S.pick[s.app]=i;if(cur(s.app)===list(s.app)[0])delete S.pick[s.app];if(S.br.link&&s.app==='claude'){show('claude','?');rSip();rOv();return say(`The link to ${s.off?'that chat':s.id} is dead.`,'e',s.off?null:['Search by ID','find',s.id])}rSip();rOv();show(s.app,s.id);rDemo()},
- openS(i){show(ses(i).app,i,0)},find(i){show('claude','find:'+i)},found(i){show('claude',i);say('Found it by its ID.','o')},
+ find(i){show('claude','find:'+i)},found(i){show('claude',i);say('Found it by its ID.','o')},
  
  confirm(i){const s=ses(i);if(!s||S.send||S.sent)return;ov=null;rOv();show(s.app,i);
   if(S.set.confirm==='jump')return say('Here it is. Press Allow when you’re ready.');
   if(S.os==='mac'&&S.br.access)return say('macOS doesn’t let A SIP press keys yet.','e',['Allow it','perm']);
   S.send=i;rSip();if(S.br.confirm)return later(()=>{S.send='';rSip();say(`${H[s.app].name} didn’t come forward, so Enter was not sent.`,'e',['Try again','confirm',i])},900);
-  later(()=>{S.key=1;rDesk()},180);later(()=>{const x=ses(i);if(!x)return S.send='';x.askd=x.ask;work(x);S.send='';S.key=0;S.sent=i;did('confirm');all();later(()=>{S.sent='';pan($('#sip'));all()},900)},780)},
- later(k){S.ack[k]=1;all()},allow(i,e){work(ses(i),e.dataset.s==='no');did('confirm');all()},perm(){show('perm')},grant(){delete S.br.access;all();say('Allowed. Confirm works now.','o')},
+  later(()=>Desk.press(i),180);later(()=>{const x=ses(i);if(!x)return S.send='';x.askd=x.ask;Desk.answer(x,true);S.send='';Desk.press('');S.sent=i;did('confirm');all();later(()=>{S.sent='';pan($('#sip'));all()},900)},780)},
+ later(k){S.ack[k]=1;all()},perm(){show('perm')},grant(){delete S.br.access;all();say('Allowed. Confirm works now.','o')},
  tool(i){did('conn');ov?.k==='tool'&&ov.id===i&&ov.stick?A.close():open('tool',i,i)},session(i){open('session',i,ses(i).app)},auto(i){delete S.pick[i];all()},
  pin(i){const s=ses(i);s.pin=!s.pin;all()},
  mark(m,e){const s=ses(e.dataset.s);if(edit(`${s.id} is ${word({...s,mark:m,st:'idle'}).toLowerCase()}`,()=>s.mark=m))did('mark')},
- register(i){const s=ses(i),id=H[s.app].code+S.next[s.app];if(edit('Register '+id,()=>{S.next[s.app]++;s.off=0;s.id=id;s.date=md(0);S.wins.forEach(w=>w.v===i&&(w.v=id));if(S.pick[s.app]===i)S.pick[s.app]=id}))open('session',id,s.app),rDesk(),say(`Registered as ${id}.`,'o')},
+ register(i){const s=ses(i),id=H[s.app].code+S.next[s.app];if(edit('Register '+id,()=>{S.next[s.app]++;s.off=0;s.id=id;s.date=md(0);Desk.rename(i,id);if(S.pick[s.app]===i)S.pick[s.app]=id}))open('session',id,s.app),rDesk(),say(`Registered as ${id}.`,'o')},
  todo(){ov?.k==='todo'?A.close():(q='',tab='today',open('todo'))},tab(t){tab=t;rOv()},task(i){if(S.focus.includes(i))S.lead=i;ov?.k==='task'&&ov.id===i?A.close():open('task',i)},
  addT(){const v=q.trim(),id='n'+Date.now();if(v&&edit('New: '+v,()=>S.tasks.unshift({...T(id,v,'today',0,S.tags.p[0],[],'',''),cr:stamp(),up:stamp()}),'Added to Today.')){q='';tab='today';const i=$('#q');if(i)i.value='';rOv()}},
  focusT:toFocus,swapT(o,e){const i=e.dataset.s,a=box(e);if(edit('Swap focus: '+task(i).title,()=>{S.focus=S.focus.map(f=>f===o?i:f);S.lead=i;task(i).b='today'})){A.close();land(i,a);did('pick')}},
@@ -217,10 +222,9 @@ const A={
  untag(i,e){const t=task(i),x=e.dataset.s;edit(`Untag ${x}: ${t.title}`,()=>t.attrs=t.attrs.filter(a=>a!==x))},
  tag(i,e){addTag(i,e.dataset.s)},undo(){if(undo){Object.assign(S,undo);undo=null;all();$('#toast').innerHTML=''}},
  ticket(i){A.close();show('browser',i)},cl(i){A.close();show('p4',i)},note(i){did('note');if(ov)A.close();show('obsidian',i)},
- blank(i){if(edit('New note: '+i,()=>{S.notes[i]='## Purpose\nWhat this is for.';delete S.br.note}))show('obsidian',i)},
  mkNote(i){const t=task(i),n=t.title,ss=S.ses.filter(s=>s.task===i);if(edit('Report: '+n,()=>{t.note=n;delete S.br.note;S.notes[n]=`## Purpose\n${t.title}.\n\n## Where it stands\n${ss.map(s=>`- [[${s.id}]] ${word(s).toLowerCase()}`).join('\n')||'- No sessions linked yet'}\n\n## Next step\n${t.next||'Not decided.'}`}))A.note(n)},
  refind(){delete S.br.note;all();say('Found it in Archive/2026. The link is repaired.','o')},
- app(a){ov=null;rSip();rOv();show(a)},shut(a){S.wins=S.wins.filter(w=>w.a!==a);rDesk()},
+ app(a){ov=null;rSip();rOv();show(a)},
  punch(){if(S.punch==='out'&&!S.br.lock)return A.punchIn();ov?.k==='punch'?A.close():open('punch')},
  punchIn(){if(S.punch!=='out')return;if(S.br.lock)return open('punch');sync('in',1100,()=>{S.punch='in';S.t0=Date.now();S.since=hm();S.out='';let x='';if(S.first){S.first=false;S.tasks.unshift(T('t0','Reply to the lighting notes','today',0,'Sky Harbor',['review'],'Added from the phone',''));x=' One new task from your phone.'}did('punchin');say('Punched in.'+x,'o');if(ov?.k==='punch')A.close()},()=>{S.punch='out';say('Hieda didn’t answer. You can still read the last copy.','e',['Try again','punchIn'])})},
  punchOut(){const n=S.dirty.length;sync('out',1100,()=>{S.punch='out';S.out=hm();S.dirty=[];ov=null;did('punchout');say(n?`Punched out. ${n} change${n>1?'s':''} pushed.`:'Punched out.','o')},()=>{S.punch='in';say('Hieda didn’t answer. You’re still in, and nothing is lost.','e',['Try again','punchOut'])})},
@@ -233,20 +237,19 @@ const A={
  small(){S.set.calm=S.set.calm==='dots'?'all':'dots';S.pk=0;hov=false;ov=null;all()},open(){S.pk=S.pk?0:1;rSip();if(S.pk)pan($('#sip'))},ridge(x,y){menu(x,y)},hide(){S.hid=true;ov=null;all();say(`A SIP is in the ${S.os==='mac'?'menu bar':'tray'}.`,'',['Bring it back','tray'])},tray(){S.hid=!S.hid;ov=null;all();if(!S.hid)$('#toast').innerHTML=''},
  retry(){say('Still can’t read it. Turn this off under Break it.','w')},
  fit(){fit=!fit;layout();if(!fit)home()},os(v){S.os=v;all()},brkP(){brkOpen=!brkOpen;rDemo()},tour(){const s=STEPS.find(s=>!S.done[s[0]]);if(!s){brkOpen=true;return rDemo()}brkOpen=false;rDemo();spot($(s[2])?s[2]:'#line')},
- evAsk(){brkOpen=false;const s=S.ses.find(s=>s.app==='code'&&s.st!=='pending')||S.ses.find(s=>s.app==='claude'&&s.st!=='pending');if(!s)return;clearTimeout(ran[s.id]);s.st='pending';s.mark='!';s.said='';s.ask=s.app==='code'?'Submit changelist 88123?':'Update the task in Hieda?';s.askd='';delete S.pick[s.app];all();pan($('#ask'))},
- evDone(){brkOpen=false;const s=S.ses.find(s=>s.st==='busy'&&S.set.harness.includes(s.app));if(!s)return say('Nothing is working right now.');s.st='idle';s.ago='now';all();if(S.set.notify)say(`${s.id} is finished.`,'o',['Jump','jump',s.id])},
+ evAsk(){brkOpen=false;const s=S.ses.find(s=>s.app==='code'&&s.st!=='pending')||S.ses.find(s=>s.app==='claude'&&s.st!=='pending');if(!s)return;Desk.ask(s,s.app==='code'?'Submit changelist 88123?':'Update the task in Hieda?');pan($('#ask'))},
+ evDone(){brkOpen=false;const s=S.ses.find(s=>s.st==='busy'&&S.set.harness.includes(s.app));if(!s){rDemo();return say('Nothing is working right now.')}Desk.finish(s)},
  brk(k){const on=!S.br[k],t1=task('t1');delete S.ack[k];if(k==='lock'&&on&&S.punch!=='out'){brkOpen=false;rDemo();return say('You’re punched in, so the MacBook can’t be. Punch out first.','w')}
   if(on)S.br[k]=1;else delete S.br[k];if(k==='replaced'&&t1)t1.rep=on?{'AI-412':'AI-431'}:{};if(k==='adapter'&&on&&!S.set.harness.includes('gpt'))S.set.harness.push('gpt');if(k==='access'&&on)S.os='mac';
-  if(/confirm|access/.test(k)&&on&&!S.ses.some(s=>s.st==='pending')){const s=ses('Q42')||S.ses.find(s=>s.app==='claude'&&!s.off);clearTimeout(ran[s.id]);s.st='pending';s.mark='!';s.said='';s.ask='Post the summary to #sky-harbor?';delete S.pick.claude}
+  if(/confirm|access/.test(k)&&on&&!S.ses.some(s=>s.st==='pending')){const s=ses('Q42')||S.ses.find(s=>s.app==='claude'&&!s.off);Desk.ask(s,'Post the summary to #sky-harbor?')}
   ov=null;if(on){brkOpen=false}all();if(on){spot(BR.find(b=>b[0]===k)[3]);if(k==='replaced')0}},
- fixAll(){S.br={};const t=task('t1');if(t)t.rep={};brkOpen=false;all();say('Everything works again.','o')},reset(){Object.values(ran).forEach(clearTimeout);S=fresh();ov=null;brkOpen=false;all();home()}};
+ fixAll(){S.br={};const t=task('t1');if(t)t.rep={};brkOpen=false;all();say('Everything works again.','o')},reset(){S=fresh();Desk.reset();ov=null;brkOpen=false;all();home()}};
 function addTag(i,v){v=v.trim().toLowerCase();const t=task(i),nw=!S.tags.a.includes(v);tq='';const f=$('#tq');if(f)f.value='';if(!v||t.attrs.includes(v))return rOv();edit(`Tag ${v}: ${t.title}`,()=>{if(nw)S.tags.a.push(v);t.attrs.push(v);touch(t)})}
 const mv1=(h,k)=>{const i=h.indexOf(k);h.splice(i-1,0,h.splice(i,1)[0]);all()};
 function menu(x,y){const m=$('#menu');m.innerHTML=`<div class="pn blk"><button data-do="small">${S.set.calm==='dots'?'Show focus and quick keys':'Hide focus and quick keys'}</button><button data-do="settings">Settings</button><button data-do="hide">Hide</button></div>`;m.style.left=Math.max(6,Math.min(x,DW-150))+'px';m.style.top=y+'px';anim(m,[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],{duration:160});S.menuAt=Date.now()}
 
 /* ---------- input ---------- */
 document.addEventListener('click',ev=>{const t=ev.target;if($('#menu').innerHTML&&!t.closest('#menu'))$('#menu').innerHTML='';if(t.closest('#line')){if(Date.now()-tapAt<700||Date.now()-drg<250||Date.now()-(S.menuAt||0)<700)return;if(ov)return A.close();return A.open()}const e=t.closest('[data-do]');
- const w=t.closest('[data-win]');if(w&&S.wins.at(-1)?.a!==w.dataset.win&&!t.closest('.cb,.tl'))show(w.dataset.win,undefined,0);
  if(brkOpen&&!t.closest('#brk,#demo')){brkOpen=false;rDemo()}
  if(e){if(e.closest('#toast'))$('#toast').innerHTML='';$('#menu').innerHTML='';return A[e.dataset.do](e.dataset.id,e)}
  if(S.pk&&!t.closest('#sip,#ov,#demo,#brk')){S.pk=0;rSip()}if(ov&&!t.closest('#ov,#demo,#brk'))A.close()});
@@ -280,9 +283,9 @@ let drg=0,tapAt=0;document.addEventListener('pointerup',e=>{const m=mv;mv=null;i
 
 function home(){if(small&&!fit)$('#port').scrollTo({left:Math.max(0,(box($('#sip')).x-7)*scale),top:0})}
 function layout(){rDemo();size();rDemo();size();all()}
-let lw=0;addEventListener('resize',()=>{if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&innerWidth===lw)return;lw=innerWidth;layout()});
-function start(d){S=d?.S?.set&&'calm'in d.S.set?d.S:fresh();if(S.punch.startsWith('sync'))S.punch=S.punch==='syncin'?'out':'in';Object.assign(S,{send:'',sent:'',key:0,going:'',morph:0,pk:0,ack:S.ack||{},bye:0});if(!d?.S)try{const s=JSON.parse(localStorage.getItem('asip-mock-9'));if(s)S.set={...clone(DEF),...s}}catch{}lw=innerWidth;layout();home()}
+let lw=0;addEventListener('resize',()=>{if(touchy&&document.activeElement?.matches('input,textarea,[contenteditable]')&&innerWidth===lw)return;lw=innerWidth;layout()});
+function start(d){S=d?.S?.set&&'calm'in d.S.set?d.S:fresh();if(S.punch.startsWith('sync'))S.punch=S.punch==='syncin'?'out':'in';Object.assign(S,{send:'',sent:'',going:'',morph:0,pk:0,ack:S.ack||{},bye:0});if(!d?.S)try{const s=JSON.parse(localStorage.getItem('asip-mock-9'));if(s)S.set={...clone(DEF),...s}}catch{}lw=innerWidth;Desk.start(host);layout();home()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
-setInterval(()=>{if(!document.hidden)rDesk()},30000);let mins='';setInterval(()=>{nudge();if(S.punch==='in'&&!document.hidden&&since()!==mins){mins=since();if(!isOpen())rSip()}if(S.pk&&!ov&&Date.now()-lastTouch>9000){S.pk=0;tip();rSip()}},1000);let lastTouch=Date.now();document.addEventListener('pointerdown',()=>lastTouch=Date.now(),true);
+let mins='';setInterval(()=>{nudge();if(S.punch==='in'&&!document.hidden&&since()!==mins){mins=since();if(!isOpen())rSip()}if(S.pk&&!ov&&Date.now()-lastTouch>9000){S.pk=0;tip();rSip()}},1000);let lastTouch=Date.now();document.addEventListener('pointerdown',()=>lastTouch=Date.now(),true);
 window.__m={A};
 }

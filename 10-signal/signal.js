@@ -1,4 +1,3 @@
-// The desktop print is static. Redraw it only when its size changes.
 function surface(canvas) {
   const ratio = Math.min(2, devicePixelRatio);
   const w = canvas.clientWidth,
@@ -9,26 +8,6 @@ function surface(canvas) {
   ctx.scale(ratio, ratio);
   return { ctx, w, h };
 }
-function printWallpaper() {
-  const { ctx, w, h } = surface($("#paper"));
-  const { sin, cos, PI } = Math;
-  ctx.strokeStyle = "#1f211f";
-  for (let row = 0; row < 142; row++) {
-    const t = row / 141;
-    ctx.beginPath();
-    ctx.lineWidth = 0.65 + 1.1 * Math.pow(sin(t * PI), 3);
-    for (let x = 0; x <= w + 2; x += 2) {
-      const u = x / w;
-      const fold =
-        sin(8 * u + 1.7 * t) * 0.21 + sin(17 * u + 4 * t) * 0.074;
-      const warp = cos(4 * u - 1.5 * t) * 0.09;
-      ctx.lineTo(x, h * (0.36 + t * 0.4 + fold + warp));
-    }
-    ctx.stroke();
-  }
-}
-new ResizeObserver(printWallpaper).observe($("#paper"));
-
 const beat = 60000 / 132;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const motion = { trace: true, panel: true };
@@ -128,7 +107,8 @@ function openPanel() {
   opened = true;
   bar.hidden = false;
   $("#line").setAttribute("aria-expanded", "true");
-  $("#toggle").textContent = "Close panel";
+  drawBar();
+  did("open");
   bar.scrollTop = 0;
   paintTimer();
   if (!moves("panel")) return;
@@ -154,7 +134,7 @@ function fold() {
   if (!opened) return;
   opened = false;
   $("#line").setAttribute("aria-expanded", "false");
-  $("#toggle").textContent = "Open panel";
+  drawBar();
   if (!moves("panel")) {
     bar.hidden = true;
     return;
@@ -184,10 +164,9 @@ $("#sip").onpointerleave = (e) => {
   if (e.pointerType === "mouse") scheduleFold();
 };
 $("#fold").onclick = fold;
-$("#toggle").onclick = () => (opened ? fold() : openPanel());
 document.addEventListener("pointerdown", (e) => {
   clearTimeout(away);
   if (dialog.open) return;
-  if (!e.target.closest("#sip,#toggle")) fold();
+  if (!e.target.closest("#sip,#demo")) fold();
   else if (e.pointerType !== "mouse") away = setTimeout(fold, 9000);
 });

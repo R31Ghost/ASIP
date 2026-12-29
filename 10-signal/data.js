@@ -26,6 +26,9 @@ function session(id, app, task, title, log, st = "idle", ask = "") {
   return { id, app, task, title, log, st, ask };
 }
 const S = {
+  os: "win",
+  done: {},
+  br: {},
   punch: "out",
   focus: ["t1", "t2"],
   tasks: [
@@ -95,7 +98,10 @@ When a connection breaks, name it and offer one way back.`,
       "claude",
       "t4",
       "Save file migration",
-      ["Checking three older saves against the new header."],
+      [
+        "What breaks if we change the save header?",
+        "Checking three older saves against the new header.",
+      ],
       "busy",
     ),
     session(
@@ -110,12 +116,15 @@ When a connection breaks, name it and offer one way back.`,
       "busy",
     ),
     session("C112", "code", "t3", "Window focus on Mac", [
+      "Write a small focus test for the Mac.",
       "The test needs a real window server.",
     ]),
     session("G7", "gpt", "t4", "Compare save formats", [
+      "Binary or JSON for the save header?",
       "Use a binary header and include a version field.",
     ]),
     session("G9", "gpt", "t6", "Harbor lighting", [
+      "Which lights matter most at night?",
       "Keep the landing lights visible from the bridge.",
     ]),
     session(
@@ -123,13 +132,14 @@ When a connection breaks, name it and offer one way back.`,
       "gemini",
       "t5",
       "Summarise the playtest clips",
-      ["Reviewing six clips from the bridge test."],
+      ["Summarise the six clips.", "Reviewing six clips from the bridge test."],
       "busy",
     ),
   ],
 };
 const ses = (id) => S.ses.find((s) => s.id === id);
 const task = (id) => S.tasks.find((t) => t.id === id);
+for (const s of S.ses) s.proj = task(s.task).proj;
 const active = () => task(S.lead || S.focus[0]);
 const word = (s) =>
   ({

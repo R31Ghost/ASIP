@@ -2,7 +2,7 @@ Parts of these pages were made by others, and are used under the licences
 below.
 
 
-morphdom (morphdom.js)
+morphdom (desktop/morphdom.js)
 https://github.com/patrick-steele-idem/morphdom
 
 The MIT License (MIT)
@@ -37,6 +37,9 @@ Copyright 2021 The Hubot Sans Project Authors (https://github.com/github/hubot-s
 
 Archivo (archivo.woff2)
 Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+
+Inter (desktop/inter.woff2)
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
 
 Martian Mono (mono.woff2)
 Copyright 2020 The Martian Mono Project Authors (https://github.com/evilmartians/mono)

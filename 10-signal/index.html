@@ -6,39 +6,26 @@
     <title>A SIP — Signal</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./desktop/desktop.css" />
   </head>
   <body>
     <main id="desk" aria-label="Simulated desktop">
-      <canvas id="paper" aria-hidden="true"></canvas>
-      <section id="pad" aria-label="Scratchpad">
-        <header>
-          <svg viewBox="0 0 40 30" aria-hidden="true" width="33">
-            <path
-              fill="currentColor"
-              d="M1 21 7 9h5L6 21zm7 5L18 4h5L13 26zm8 4L30 0h5L21 30z
-          m10-4L36 4h4L31 26z"
-            />
-          </svg>
-          <b>Scratchpad</b>
-          <button id="hide" title="Minimize" aria-label="Minimize">
-            −
-          </button>
-        </header>
-        <article>
-          <div class="row">
-            <span id="project" class="mono grow"></span>
-            <button id="before" aria-label="Previous focus">←</button>
-            <button id="after" aria-label="Next focus">→</button>
-          </div>
-          <button id="title"></button>
-          <textarea
-            id="notes"
-            aria-label="Task notes"
-            spellcheck="false"
-          ></textarea>
-          <div id="links" class="actions"></div>
-        </article>
-      </section>
+      <article id="pad">
+        <div class="row">
+          <span id="project" class="mono grow"></span>
+          <button id="before" aria-label="Previous focus">←</button>
+          <button id="after" aria-label="Next focus">→</button>
+        </div>
+        <button id="title"></button>
+        <textarea
+          id="notes"
+          data-main
+          data-k="notes"
+          aria-label="Task notes"
+          spellcheck="false"
+        ></textarea>
+        <div id="links" class="actions"></div>
+      </article>
       <section id="sip" aria-label="A SIP">
         <div id="top">
           <button
@@ -116,11 +103,8 @@
         </section>
       </section>
     </main>
-    <footer>
-      <div class="mono">ASIP <span>/</span> SIGNAL 10</div>
-      <button id="toggle">Open panel</button>
-      <button id="sim">Simulator →</button>
-    </footer>
+    <div id="demo"></div>
+    <div id="brk"></div>
     <dialog aria-labelledby="heading">
       <header>
         <button id="back" aria-label="Back">←</button>
@@ -130,6 +114,12 @@
       <div id="content"></div>
     </dialog>
     <div id="toast" role="status"></div>
+    <script src="./desktop/morphdom.js"></script>
+    <script src="./desktop/wall.js"></script>
+    <script src="./desktop/day.js"></script>
+    <script src="./desktop/apps.js"></script>
+    <script src="./desktop/windows.js"></script>
+    <script src="./desktop/desktop.js"></script>
     <script src="./data.js"></script>
     <script src="./tasks.js"></script>
     <script src="./signal.js"></script>

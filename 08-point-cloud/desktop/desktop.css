@@ -1,0 +1,1281 @@
+/* The desktop around the panel, and the bar below it. The same file in every
+   mock: the original is in mocks/desktop/. */
+@font-face {
+  font-family: Inter;
+  src: url(inter.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Nothing the panel's own styles say reaches the desktop. `dk-own` marks what
+   belongs to the panel and keeps its styles. */
+:is(#desktop, #dk-above, #demo, #brk)
+  :where(:not(svg, svg *, .dk-own, .dk-own *)) {
+  all: revert;
+  box-sizing: border-box;
+  min-width: 0;
+}
+:is(#desktop, #dk-above, #demo, #brk)
+  :where(:is(button, textarea, a):not(.dk-own *)) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+:is(#desktop, #dk-above, #demo, #brk) [hidden] {
+  display: none !important;
+}
+:is(#desktop, #dk-above, #demo, #brk) :where(:focus-visible) {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+#desktop,
+#dk-above,
+#demo,
+#brk {
+  --face: Inter, "Segoe UI", -apple-system, system-ui, sans-serif;
+  font: 400 13px/1.4 var(--face);
+  font-stretch: 100%;
+  letter-spacing: normal;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
+}
+#desktop .el:where(:not(.dk-own *)),
+#demo .el,
+#dk-above .el {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#desktop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #d3d9db;
+  color: #1b1e20;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  container: desktop / inline-size;
+}
+#desktop .dk-wall,
+#desktop .dk-wins,
+#desktop .dk-shell {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#desktop .dk-wins {
+  isolation: isolate;
+}
+#desktop .dk-shell {
+  pointer-events: none;
+}
+#desktop .dk-shell :is(button, .dk-dock) {
+  pointer-events: auto;
+}
+
+/* ---------- icons ---------- */
+:is(#desktop, #dk-above) .dk-ic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 24%;
+  color: #fff;
+  background:
+    linear-gradient(#fff3, #fff0 46%),
+    linear-gradient(150deg, var(--a), var(--b) 82%);
+  box-shadow:
+    inset 0 0.5px 0.5px #fff9,
+    inset 0 -1px 1px #0003,
+    0 1px 2px #0000004d;
+}
+:is(#desktop, #dk-above) .dk-ic svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.5px 0.5px #0005);
+}
+
+/* ---------- taskbar ---------- */
+#desktop .dk-task {
+  position: absolute;
+  inset: auto 0 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgb(243 245 246 / 0.76);
+  -webkit-backdrop-filter: blur(36px) saturate(1.6);
+  backdrop-filter: blur(36px) saturate(1.6);
+  border-top: 1px solid #00000017;
+}
+#desktop .dk-task > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 7px;
+}
+#desktop .dk-task > button:hover {
+  background: #ffffff80;
+}
+#desktop .dk-task > button.top {
+  background: #ffffffc4;
+  box-shadow: 0 0 0 0.5px #0000001f, 0 1px 3px #00000014;
+}
+#desktop .dk-task > button:active .dk-ic {
+  transform: scale(0.88);
+}
+#desktop .dk-task > button.run::after {
+  content: "";
+  position: absolute;
+  bottom: 1.5px;
+  width: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: #858b90;
+  transition: width 0.15s;
+}
+#desktop .dk-task > button.top::after {
+  width: 17px;
+  background: #1f6fd6;
+}
+#desktop .dk-tray {
+  position: absolute;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+}
+#desktop .dk-tray button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+#desktop .dk-tray button:hover {
+  background: #ffffff80;
+}
+#desktop .dk-tray svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#desktop .dk-tray .call::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f0932b;
+}
+
+/* ---------- menu bar and Dock ---------- */
+#desktop .dk-menu {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 14px;
+  background: rgb(240 243 244 / 0.62);
+  -webkit-backdrop-filter: blur(36px) saturate(1.6);
+  backdrop-filter: blur(36px) saturate(1.6);
+}
+#desktop .dk-menu b {
+  font-weight: 700;
+}
+#desktop .dk-menu > button {
+  padding: 2px 7px;
+  margin-left: -7px;
+  border-radius: 5px;
+}
+#desktop .dk-menu > button:hover {
+  background: #00000014;
+}
+#desktop .dk-menu .dk-tray {
+  font-size: 13px;
+}
+#desktop .dk-menu .dk-tray button {
+  height: 24px;
+}
+#desktop .dk-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 9px;
+  padding: 7px 9px 10px;
+  border-radius: 19px;
+  background: rgb(246 248 249 / 0.4);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: inset 0 0 0 0.5px #ffffff99, 0 0 0 0.5px #0000001f,
+    0 8px 26px #0000002e;
+}
+#desktop .dk-dock button {
+  position: relative;
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#desktop .dk-dock button:hover {
+  transform: translateY(-6px) scale(1.1);
+}
+#desktop .dk-dock button.run::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: #3d4347;
+}
+
+/* ---------- windows ---------- */
+#desktop .dk-win {
+  --bg: #1b1d22;
+  --cap: #22252b;
+  --side: #20232a;
+  --line: #ffffff14;
+  --ink: #e8ebf0;
+  --dim: #98a2b0;
+  --hit: #ffffff12;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border-radius: 9px;
+  color: var(--ink);
+  color-scheme: dark;
+  background: var(--bg);
+  box-shadow: 0 0 0 0.5px #0000006b, 0 2px 6px #12181c1f,
+    0 12px 28px #12181c2e;
+}
+#desktop .dk-win.light {
+  --bg: #fff;
+  --cap: #f1f3f4;
+  --side: #f7f8f9;
+  --line: #141c2817;
+  --ink: #1b212b;
+  --dim: #667182;
+  --hit: #141c280d;
+  color-scheme: light;
+}
+#desktop .dk-win.term {
+  --bg: #131519;
+  --cap: #1d2025;
+}
+#desktop .dk-win.top {
+  box-shadow: 0 0 0 0.5px #00000085, 0 4px 12px #12181c29,
+    0 28px 62px #12181c57;
+}
+#desktop .dk-win.min {
+  visibility: hidden;
+}
+#desktop.mac .dk-win {
+  border-radius: 11px;
+}
+#desktop .dk-win.max,
+#desktop .dk-win:is(.left, .right) {
+  border-radius: 0;
+}
+#desktop .dk-win::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0.5px 0 0.5px #ffffff24;
+  pointer-events: none;
+}
+#desktop .dk-cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 34px;
+  padding-left: 11px;
+  font-size: 12.5px;
+  background: var(--cap);
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  touch-action: none;
+}
+#desktop .dk-cap > .el {
+  flex: 1;
+}
+#desktop .dk-win:not(.top) .dk-cap > * {
+  opacity: 0.55;
+}
+#desktop .dk-btns {
+  display: flex;
+  align-self: stretch;
+}
+#desktop .dk-btns button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+}
+#desktop .dk-btns svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+#desktop .dk-btns button:hover {
+  background: #8a93a033;
+}
+#desktop .dk-btns .b-close:hover {
+  background: #c93a30;
+  color: #fff;
+}
+#desktop .dk-btns .b-close {
+  border-top-right-radius: 8px;
+}
+#desktop .dk-win.max .dk-btns .b-close,
+#desktop .dk-win.right .dk-btns .b-close {
+  border-radius: 0;
+}
+#desktop .dk-win:not(.max) .s-back,
+#desktop .dk-win.max .s-max {
+  display: none;
+}
+#desktop.mac .dk-cap {
+  padding: 0 12px;
+  flex-direction: row-reverse;
+}
+#desktop.mac .dk-cap > .dk-ic {
+  display: none;
+}
+#desktop.mac .dk-cap > .el {
+  text-align: center;
+  font-weight: 600;
+  padding-right: 60px;
+}
+#desktop.mac .dk-btns {
+  align-self: center;
+  gap: 8px;
+}
+#desktop.mac .dk-btns button {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  color: #0000008c;
+}
+#desktop.mac .dk-btns .b-close {
+  order: -1;
+  background: #ff5f57;
+}
+#desktop.mac .dk-btns .b-min {
+  background: #febc2e;
+}
+#desktop.mac .dk-btns .b-max {
+  background: #28c840;
+}
+#desktop.mac .dk-win:not(.top) .dk-btns button {
+  background: #9aa2ab;
+}
+#desktop.mac .dk-btns svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 1.3;
+  opacity: 0;
+}
+#desktop.mac .dk-btns:hover svg {
+  opacity: 1;
+}
+#desktop .dk-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: 0 0 8px 8px;
+}
+#desktop .dk-win:is(.max, .left, .right) .dk-body {
+  border-radius: 0;
+}
+#desktop .dk-edge {
+  position: absolute;
+  touch-action: none;
+}
+#desktop .dk-win:not(.normal) .dk-edge {
+  display: none;
+}
+#desktop .dk-edge.n,
+#desktop .dk-edge.s {
+  left: 8px;
+  right: 8px;
+  height: 8px;
+  cursor: ns-resize;
+}
+#desktop .dk-edge.e,
+#desktop .dk-edge.w {
+  top: 8px;
+  bottom: 8px;
+  width: 8px;
+  cursor: ew-resize;
+}
+#desktop .dk-edge.n {
+  top: -5px;
+}
+#desktop .dk-edge.s {
+  bottom: -5px;
+}
+#desktop .dk-edge.e {
+  right: -5px;
+}
+#desktop .dk-edge.w {
+  left: -5px;
+}
+#desktop .dk-edge:is(.ne, .se, .sw, .nw) {
+  width: 14px;
+  height: 14px;
+}
+#desktop .dk-edge.ne {
+  right: -5px;
+  top: -5px;
+  cursor: nesw-resize;
+}
+#desktop .dk-edge.sw {
+  left: -5px;
+  bottom: -5px;
+  cursor: nesw-resize;
+}
+#desktop .dk-edge.se {
+  right: -5px;
+  bottom: -5px;
+  cursor: nwse-resize;
+}
+#desktop .dk-edge.nw {
+  left: -5px;
+  top: -5px;
+  cursor: nwse-resize;
+}
+#desktop.dragging .dk-body {
+  pointer-events: none;
+}
+#desktop .dk-ghost {
+  position: absolute;
+  background: #ffffff59;
+  box-shadow: inset 0 0 0 1px #ffffffb3, inset 0 0 0 7px #ffffff26;
+  border-radius: 10px;
+}
+
+/* ---------- inside the windows ---------- */
+#desktop .dk-body > .dk-term,
+#desktop .dk-body > .dk-page,
+#desktop .dk-cols,
+#desktop .dk-main {
+  flex: 1;
+}
+#desktop .dk-cols {
+  display: flex;
+  min-height: 0;
+}
+#desktop .dk-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#desktop .dk-side {
+  flex: none;
+  width: 208px;
+  padding: 8px;
+  overflow: auto;
+  scrollbar-width: none;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+#desktop .dk-side.r {
+  border: 0;
+}
+#desktop .dk-side h4 {
+  margin: 12px 9px 5px;
+  font: 600 12px/1.4 var(--face);
+  color: var(--dim);
+}
+#desktop .dk-side button,
+#desktop .dk-side div {
+  display: block;
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 6px;
+}
+#desktop .dk-side button:hover {
+  background: var(--hit);
+}
+#desktop .dk-side button.on {
+  background: var(--line);
+  font-weight: 600;
+}
+#desktop .dk-page {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8a93a066 transparent;
+  padding: 24px max(26px, 50% - 290px);
+  font-size: 14px;
+  line-height: 1.6;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+#desktop .dk-page.wide {
+  padding: 18px 20px;
+  font-size: 13px;
+}
+#desktop .dk-page p {
+  margin: 0 0 14px;
+}
+#desktop .dk-page h2 {
+  margin: 0 0 14px;
+  font: 600 21px/1.25 var(--face);
+}
+#desktop .dk-page h2.c {
+  margin-top: 60px;
+}
+#desktop .dk-page .c {
+  text-align: center;
+}
+#desktop .d:where(:not(.dk-own *)) {
+  color: var(--dim);
+}
+#desktop .dk-page .me {
+  width: fit-content;
+  max-width: 82%;
+  margin: 0 0 18px auto;
+  padding: 9px 15px;
+  border-radius: 16px;
+  background: var(--hit);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+#desktop .dk-cmp {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0 max(22px, 50% - 300px) 18px;
+  padding: 7px 7px 7px 15px;
+  border-radius: 17px;
+  background: var(--side);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+#desktop .dk-cmp:focus-within {
+  box-shadow: inset 0 0 0 1px var(--dim);
+}
+#desktop textarea:where(:not(.dk-own *)) {
+  flex: 1;
+  display: block;
+  resize: none;
+  outline: none;
+  overflow: auto;
+  scrollbar-width: none;
+  color: var(--ink);
+  caret-color: currentColor;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#desktop textarea::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+#desktop .dk-cmp textarea {
+  padding: 3px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+#desktop .dk-cmp button {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+#desktop .dk-cmp svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#desktop .dk-ask {
+  position: relative;
+  margin: 4px 0 14px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f5ad3d1a;
+  box-shadow: inset 0 0 0 1px #f5ad3d8f;
+}
+#desktop .dk-ask p {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+#desktop .dk-b {
+  height: 30px;
+  padding: 0 14px;
+  margin-right: 6px;
+  border-radius: 8px;
+  font: 600 13px/30px var(--face);
+  background: var(--ink);
+  color: var(--bg);
+}
+#desktop .dk-b.g {
+  background: var(--line);
+  color: var(--ink);
+}
+#desktop .dk-b:hover {
+  opacity: 0.86;
+}
+#desktop .dk-key {
+  position: absolute;
+  left: 22px;
+  bottom: 4px;
+  padding: 5px 13px;
+  border-radius: 7px;
+  font: 600 13px/1.4 var(--face);
+  background: #fff;
+  color: #14202e;
+  box-shadow: 0 3px 0 #b9c4cf, 0 8px 20px #0007;
+}
+#desktop .dk-term {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8a93a066 transparent;
+  padding: 16px 20px;
+  font: 13px/1.65 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+#desktop .dk-term p {
+  margin: 0 0 9px;
+}
+#desktop .dk-term .g {
+  color: #7fd6a0;
+}
+#desktop .dk-term .r {
+  color: #ff8d85;
+}
+#desktop .dk-term .c {
+  color: var(--ac);
+}
+#desktop .dk-line {
+  display: flex;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 9px 13px;
+  border: 1px solid #3a404c;
+  border-radius: 7px;
+}
+#desktop .dk-line:focus-within {
+  border-color: #6b7484;
+}
+#desktop .dk-line textarea {
+  line-height: 21px;
+}
+#desktop .dk-msgs {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 14px 0;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+#desktop .dk-msg {
+  display: flex;
+  gap: 11px;
+  padding: 8px 20px;
+  line-height: 1.5;
+}
+#desktop .dk-msg i {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+#desktop .dk-msg b {
+  font-weight: 600;
+}
+#desktop .dk-msg small {
+  margin-left: 5px;
+  font-size: 12px;
+  color: var(--dim);
+}
+#desktop table:where(:not(.dk-own *)) {
+  width: 100%;
+  border-collapse: collapse;
+  font: 13px/1.4 var(--face);
+  color: inherit;
+}
+#desktop :is(td, th):where(:not(.dk-own *)) {
+  padding: 7px 14px;
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+}
+#desktop th:where(:not(.dk-own *)) {
+  font-size: 12px;
+  color: var(--dim);
+}
+#desktop tr[data-d]:hover {
+  background: var(--hit);
+}
+#desktop tr.on {
+  background: #3f7de829;
+}
+#desktop .dk-url {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--cap);
+}
+#desktop .dk-url span {
+  flex: 1;
+  height: 28px;
+  padding: 0 15px;
+  border-radius: 14px;
+  line-height: 28px;
+  background: var(--bg);
+  color: var(--dim);
+}
+#desktop .dk-url button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+#desktop .dk-url button:disabled {
+  opacity: 0.3;
+}
+#desktop .dk-url button:hover:enabled {
+  background: var(--line);
+}
+#desktop .dk-url svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#desktop .dk-row {
+  display: block;
+  width: 100%;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+#desktop .dk-row b {
+  display: inline-block;
+  width: 84px;
+  font-weight: 600;
+}
+#desktop .dk-row:hover {
+  background: var(--hit);
+}
+#desktop .dk-view {
+  position: relative;
+  flex: 1;
+  display: flex;
+  background: #0d0f13;
+}
+#desktop .dk-view svg {
+  width: 100%;
+  height: 100%;
+}
+#desktop .dk-view span {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: #0d1118b8;
+}
+#desktop .dk-allow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--cap);
+}
+#desktop .dk-allow > span:nth-child(2) {
+  flex: 1;
+}
+
+/* ---------- a note ---------- */
+#desktop .dk-page h1 {
+  margin: 0 0 14px;
+  font: 600 26px/1.2 var(--face);
+  letter-spacing: -0.01em;
+}
+#desktop .dk-page h3 {
+  margin: 20px 0 6px;
+  font: 600 16px/1.4 var(--face);
+}
+#desktop .dk-props {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 5px 8px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#desktop .dk-props > :nth-child(odd) {
+  color: var(--dim);
+}
+#desktop .dk-note {
+  min-height: 60px;
+  outline: none;
+  /* The reset above takes this away in Safari. */
+  -webkit-user-modify: read-write;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#desktop .dk-note .ln {
+  min-height: 1.6em;
+}
+#desktop .dk-note .h {
+  font: 600 17px/1.6 var(--face);
+}
+#desktop .dk-note .li {
+  position: relative;
+  padding-left: 18px;
+}
+#desktop .dk-note .li:not(.on)::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0.72em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+#desktop .dk-note .li.on {
+  padding-left: 5px;
+}
+#desktop .dk-note .mk {
+  font-size: 0;
+}
+#desktop .dk-note .on .mk {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--dim);
+}
+#desktop .dk-wl {
+  color: #b7a2ff;
+  text-decoration: underline;
+  text-decoration-color: #b7a2ff66;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#desktop .light .dk-wl {
+  color: #3e57c8;
+}
+#desktop .dk-wl:hover {
+  text-decoration-color: currentColor;
+}
+#desktop .dk-wl.no {
+  opacity: 0.6;
+}
+
+/* An iPhone zooms in on anything smaller you write in. */
+@media (pointer: coarse) {
+  #desktop .dk-win :is(textarea, .dk-note):where(:not(.dk-own *)) {
+    font-size: 16px;
+  }
+}
+
+/* ---------- on a narrow desktop, such as a phone ---------- */
+@container desktop (max-width: 760px) {
+  #desktop .dk-side {
+    display: none;
+  }
+  #desktop .dk-edge {
+    display: none;
+  }
+  #desktop .dk-task {
+    gap: 0;
+    padding: 0 42px 0 4px;
+    justify-content: space-between;
+  }
+  #desktop .dk-task > button {
+    width: 36px;
+  }
+  #desktop .dk-tray {
+    right: 4px;
+  }
+  #desktop .dk-task .dk-tray span {
+    display: none;
+  }
+  #desktop .dk-dock {
+    gap: 5px;
+    padding: 6px 7px 9px;
+  }
+  #desktop .dk-dock .dk-ic {
+    width: 34px !important;
+    height: 34px !important;
+  }
+}
+
+/* ---------- above everything: menu and switcher ---------- */
+#dk-above {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  color: #1b1e20;
+}
+#dk-above .dk-pop {
+  position: absolute;
+  min-width: 152px;
+  padding: 5px;
+  border-radius: 9px;
+  background: rgb(250 251 252 / 0.94);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  box-shadow: 0 0 0 0.5px #0003, 0 10px 34px #0000003d;
+  pointer-events: auto;
+}
+#dk-above .dk-pop button {
+  display: block;
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 5px;
+}
+#dk-above .dk-pop button:hover {
+  background: #1f6fd61f;
+}
+#dk-above .dk-switch {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 92%;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgb(28 31 35 / 0.86);
+  -webkit-backdrop-filter: blur(34px) saturate(1.5);
+  backdrop-filter: blur(34px) saturate(1.5);
+  box-shadow: 0 0 0 0.5px #fff3, 0 24px 70px #00000073;
+  color: #fff;
+  pointer-events: auto;
+}
+#dk-above .dk-switch button {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  width: 108px;
+  padding: 14px 8px 10px;
+  border-radius: 10px;
+}
+#dk-above .dk-switch .el {
+  max-width: 100%;
+  font-size: 12px;
+}
+#dk-above .dk-switch button.on {
+  background: #ffffff29;
+  box-shadow: inset 0 0 0 1.5px #ffffffb3;
+}
+
+/* ---------- the bar below the desktop ---------- */
+#demo {
+  flex: none;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 10px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: #fff;
+  color: #161b24;
+  color-scheme: light;
+}
+.full #demo,
+.full #brk {
+  display: none;
+}
+#demo :is(.home, .b),
+#brk .b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #eceff3;
+  cursor: pointer;
+}
+#demo .b:hover,
+#brk .b:hover {
+  background: #dfe4ea;
+}
+#demo .home {
+  background: #161b24;
+  color: #fff;
+  padding-left: 10px;
+}
+#demo .home:hover {
+  background: #313946;
+}
+#demo .home svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#demo .b.on {
+  background: #161b24;
+  color: #fff;
+}
+#demo .dk-own {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+#demo .tour {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#demo .tour:hover {
+  background: #f3f5f7;
+}
+#demo .tour b {
+  font-weight: 600;
+}
+#demo .tour em {
+  font-style: normal;
+  white-space: nowrap;
+  color: #5d6877;
+}
+#demo .dots {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+#demo .dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd2db;
+}
+#demo .dots i.on {
+  background: #17a673;
+}
+#demo .pick {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 9px;
+  background: #eceff3;
+}
+#demo .pick button {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-weight: 600;
+  color: #5d6877;
+  cursor: pointer;
+}
+#demo .pick button.on {
+  background: #fff;
+  color: #161b24;
+  box-shadow: 0 1px 3px #00000029;
+}
+#brk {
+  position: fixed;
+  z-index: 950;
+  right: 10px;
+  bottom: 62px;
+  width: min(660px, calc(100vw - 20px));
+  max-height: min(72vh, 560px);
+  overflow: auto;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fff;
+  color: #161b24;
+  color-scheme: light;
+  box-shadow: 0 20px 60px #0000006b;
+}
+#brk:empty {
+  display: none;
+}
+#brk h2 {
+  margin: 2px 6px 8px;
+  font: 600 15px/1.35 var(--face);
+}
+#brk .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 2px;
+}
+#brk [role="switch"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#brk [role="switch"]:hover {
+  background: #f3f5f7;
+}
+#brk [role="switch"] > span {
+  flex: 1;
+}
+#brk [role="switch"] b {
+  display: block;
+  font-weight: 600;
+}
+#brk small {
+  font-size: 12px;
+  color: #5d6877;
+}
+:is(#brk, #desktop) [role="switch"]:not(.dk-own *) > i {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: #b9c1cc;
+  transition: background 0.2s;
+}
+:is(#brk, #desktop) [role="switch"]:not(.dk-own *) > i::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #00000059;
+  transition: transform 0.2s;
+}
+:is(#brk, #desktop) [aria-checked="true"]:not(.dk-own *) > i {
+  background: #e0483f;
+}
+#desktop .dk-allow [aria-checked="true"] > i {
+  background: #34b368;
+}
+:is(#brk, #desktop) [aria-checked="true"]:not(.dk-own *) > i::after {
+  transform: translateX(16px);
+}
+#brk .foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 6px 0;
+}
+@media (max-width: 1080px) {
+  #demo {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #demo .tour {
+    flex: 1 1 60%;
+    height: auto;
+    min-height: 34px;
+  }
+  #demo .tour b {
+    flex: 1;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  #demo .dots {
+    display: none;
+  }
+  #demo .last {
+    flex: 1 0 auto;
+  }
+  #brk {
+    bottom: 104px;
+  }
+}
+@media (max-width: 480px) {
+  #demo {
+    gap: 6px;
+    padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+  }
+  #demo :is(.home, .b) {
+    padding: 0 9px;
+  }
+  #demo .pick button {
+    padding: 0 8px;
+  }
+  #demo .full {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#desktop, #demo, #brk) :not(.dk-own, .dk-own *) {
+    transition: none !important;
+  }
+}

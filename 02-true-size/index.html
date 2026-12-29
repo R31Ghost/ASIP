@@ -2,12 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A SIP panel mock</title>
-<meta name="claude:search" content="A working mock of A SIP, an always-on-top desktop panel that tracks AI sessions, current focus and to-dos, shown at true size on a simulated Windows or Mac desktop with realistic app windows. Jump into sessions, confirm approvals, pick a focus, stamp a punch card to sync, follow linked notes and tune settings. A bar below runs a short tour and switches on failures. Dark glass strip over a flowing blue and coral wallpaper; UX prototype, session monitor, status bar.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css"></head><body>
+<meta name="claude:search" content="A working mock of A SIP, an always-on-top desktop panel that tracks AI sessions, current focus and to-dos, shown at true size on a simulated Windows or Mac desktop with realistic app windows. Jump into sessions, confirm approvals, pick a focus, stamp a punch card to sync, follow linked notes and tune settings. A bar below runs a short tour and switches on failures. Dark glass strip; UX prototype, session monitor, status bar.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desktop/desktop.css"></head><body>
 <div id="port"><div id="size"><main id="desk" aria-label="Simulated desktop">
-<div id="wins"></div><div id="shell"></div><div id="sip"></div><div id="ov" role="dialog" aria-label="Panel"></div><div id="toast" role="status"></div><div id="menu"></div>
+<div id="sip"></div><div id="ov" role="dialog" aria-label="Panel"></div><div id="toast" role="status"></div><div id="menu"></div>
 </main></div></div>
 <div id="demo"></div><div id="brk"></div>
-<script src="morphdom.js"></script><script src="data.js"></script><script src="windows.js"></script><script src="app.js"></script>
+<script src="desktop/morphdom.js"></script><script src="desktop/wall.js"></script><script src="desktop/day.js"></script><script src="desktop/apps.js"></script><script src="desktop/windows.js"></script><script src="desktop/desktop.js"></script>
+<script src="data.js"></script><script src="settings.js"></script><script src="app.js"></script>
 </body></html>

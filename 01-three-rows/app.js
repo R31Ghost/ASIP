@@ -16,7 +16,6 @@ const H={
 const APPS={claude:'Claude',code:'Claude Code',gpt:'GPT',gemini:'Gemini CLI',unreal:'Unreal Editor',p4:'Perforce',slack:'Slack',obsidian:'Obsidian',browser:'Browser',perm:'Privacy & Security'};
 const DEF={harness:['claude','code','gpt'],shortPos:'above',focusPos:'below',rest:100,maxFocus:3,tagCap:3,confirm:'enter',titleClick:'edit',hover:200,notify:true,shorts:['unreal','p4','slack','obsidian']};
 const fresh=()=>({set:clone(DEF),punch:'out',since:'',dirty:[],br:{},done:{},os:'win',col:false,hid:false,edit:'',pick:{},first:true,next:{claude:48,code:113,gpt:10,gemini:4},
- wins:[{a:'unreal'},{a:'code',v:'C109'}],
  ses:[
  {id:'Q42',app:'claude',date:md(0),title:'Review nav mesh fix plan',mark:'!',st:'pending',proj:'Sky Harbor',task:'t1',ask:'Post the review summary to Slack #sky-harbor?',log:['Compare the two fixes for the gaps under the bridge.','Option B keeps the bake time flat. I have a summary ready to post.']},
  {id:'Q45',app:'claude',date:md(0),title:'Panel requirements',mark:'?',st:'idle',proj:'A SIP',task:'t2',pin:1,log:['List what we decided for the panel.','Done. One open point: who may take over a punch-in?']},
@@ -48,7 +47,7 @@ const fresh=()=>({set:clone(DEF),punch:'out',since:'',dirty:[],br:{},done:{},os:
  'Punch card sync':'## Rule\nPunch in: pull from Hieda, then lock it. Local is in charge.\nPunch out: push the changes, then unlock it.\n\nUsed by [[Panel requirements]].',
  'Agent sizes':'## Sizes\n- Guard: 42 cm radius\n- Dockhand: 34 cm radius\n\nUsed by [[Nav mesh gaps]].'}});
 function T(id,title,b,due,proj,attrs,next,note,tk=[],cl=[]){return{id,title,b,due:iso(day(due)),plan:iso(day(Math.min(due,0))),proj,attrs,next,note,tk,cl,rep:{},cr:iso(day(-6))+' 10:12',up:iso(day(-1))+' 18:40'}}
-let S,ov=null,undo=null,hoverT,drag=null,busyKey=0,tab='today',query='',setTab='tools';
+let S,ov=null,undo=null,hoverT,drag=null,brkOpen=false,tab='today',query='',setTab='tools';
 const task=i=>S.tasks.find(t=>t.id===i),ses=i=>S.ses.find(s=>s.id===i),later=(f,ms)=>setTimeout(f,ms);
 const todo=()=>S.tasks.filter(t=>t.b==='today'&&!S.focus.includes(t.id)&&!t.del);
 
@@ -71,7 +70,7 @@ const stWord=s=>s.st==='pending'?'Waiting for you':s.st==='busy'?'Working':s.mar
 
 function toast(m,k='',act){const e=document.createElement('div');e.className='to '+k;e.innerHTML=`<span>${esc(m)}</span>${act?`<button data-do="${act[1]}" data-id="${esc(act[2]||'')}">${esc(act[0])}</button>`:''}`;
  const b=$('#toasts');while(b.children.length>2)b.firstChild.remove();b.append(e);later(()=>e.remove(),act?8000:4200)}
-function did(k){if(!S.done[k]){S.done[k]=1;rSim()}}
+function did(k){if(!S.done[k]){S.done[k]=1;rBar()}}
 /* Every edit goes through here: blocked unless punched in, undoable, counted for sync. */
 function edit(desc,fn,msg){
  if(S.punch!=='in'){toast(S.br.lock?'The MacBook is punched in, so this is read only.':'Punch in first. Hieda is in charge until you do.','w',S.br.lock?['Details','punch']:['Punch in','punchIn']);all();return false}
@@ -100,7 +99,6 @@ function rStrip(){const e=$('#sip');document.body.className=S.os==='mac'?'mac':'
  e.className=S.col?'col':'';e.style.setProperty('--rest',S.set.rest/100);
  const at=p=>['short','focus'].filter(k=>S.set[k+'Pos']===p).map(ribbon).join('');
  e.innerHTML=at('above')+`<div class="bar"><span class="grip" id="grip" title="Drag to move">${ic('grip')}</span><div class="frames">${S.set.harness.map(frame).join('')}</div>${punchBtn()}<span><button class="ib hide" id="gear" data-do="settings" aria-label="Settings" title="Settings">${ic('gear')}</button><button class="ib" data-do="collapse" aria-label="${S.col?'Expand':'Collapse'}" title="${S.col?'Expand':'Collapse'}">${ic(S.col?'exp':'col')}</button><button class="ib" data-do="hide" aria-label="Hide to tray" title="Hide to tray">${ic('x')}</button></span></div>`+at('below');
- $('#stage').style.setProperty('--sb',e.offsetTop+e.offsetHeight+'px');
  if(S.edit){const i=$('#ren');if(i){i.focus();i.select()}else S.edit=''}}
 
 /* ---------- drop panels ---------- */
@@ -143,43 +141,28 @@ function tlist(){const L=S.tasks.filter(t=>!t.del&&(query.trim()?hits(t):t.b===t
  return L.map(t=>{const f=S.focus.includes(t.id);return`<div class="row" draggable="true" data-task="${t.id}"><button class="mini" data-do="${t.b==='archive'?'reopen':'doneT'}" data-id="${t.id}" aria-label="${t.b==='archive'?'Reopen':'Mark done'}">${ic(t.b==='archive'?'ok':'idle')}</button><div class="tx" data-do="task" data-id="${t.id}"><div class="el" style="font-weight:600">${esc(t.title)}</div><div class="sb el">${esc(t.proj)}, due <span class="${t.due<now&&t.b!=='archive'?'c-err':''}">${t.due===now?'today':t.due.slice(5).replace('-','/')}</span>${query.trim()&&hits(t)===1?' <span class="c-warn">similar meaning</span>':''}</div></div>${f?'<span class="tag">Focus</span>':t.b==='archive'?'':`<button class="bt" style="min-height:32px" data-do="focusT" data-id="${t.id}">Focus</button>`}</div>`}).join('')||`<div class="empty">${query.trim()?'Nothing matches. Try another word.':'Nothing here. Drag a task onto this tab to move it.'}</div>`}
 function rOv(){const e=$('#ov');if(!ov||S.hid){e.innerHTML='';return}
  const sc=e.scrollTop,same=e.dataset.k===ov.k+ov.id;e.innerHTML=OV[ov.k](ov.id);e.dataset.k=ov.k+ov.id;e.scrollTop=same?sc:0;
- const st=$('#stage').getBoundingClientRect(),b=$('#sip .bar').getBoundingClientRect(),a=(ov.k==='punch'?$('#punch'):ov.k==='settings'?$('#gear'):/todo|task|swap/.test(ov.k)?$('#focus'):$('#fr-'+(ov.app||ov.id)))?.getBoundingClientRect()||b;
+ const st=$('#desk').getBoundingClientRect(),b=$('#sip .bar').getBoundingClientRect(),a=(ov.k==='punch'?$('#punch'):ov.k==='settings'?$('#gear'):/todo|task|swap/.test(ov.k)?$('#focus'):$('#fr-'+(ov.app||ov.id)))?.getBoundingClientRect()||b;
  const w=e.offsetWidth;let x=(ov.k==='punch'||ov.k==='settings'?a.right-w:/todo|task|swap/.test(ov.k)?a.right-w:a.left)-st.left;
  e.style.left=Math.max(8,Math.min(x,st.width-w-8))+'px';let y=b.bottom-st.top+6;if(st.height-y<300)y=Math.max(8,st.height-360);e.style.top=y+'px';e.style.maxHeight=st.height-y-54+'px'}
 const open=(k,id='',app='')=>{ov={k,id,app,stick:1};S.edit='';rStrip();rOv()};
 
-/* ---------- windows ---------- */
-function show(a,v){S.wins=S.wins.filter(w=>w.a!==a||(v=v??w.v,false));S.wins.push({a,v});rWins()}
-const bub=s=>`<h2>${esc(full(s))}</h2><p class="me">${esc(s.log[0])}</p><p>${esc(s.log[1])}</p>${s.said?`<p>${esc(s.said)}</p>`:''}${s.st==='busy'?'<p style="opacity:.7">Working…</p>':''}${s.st==='pending'?`<div class="ask"><p>${esc(s.ask)}</p><button data-do="allow" data-id="${s.id}">Allow (Enter)</button></div>`:''}`;
-const wl=n=>`<button class="wl ${S.notes[n]||S.ses.some(s=>s.id===n)?'':'no'}" data-do="${S.ses.some(s=>s.id===n)?'jump':'note'}" data-id="${esc(n)}">${esc(n)}</button>`;
-function mdn(t){return esc(t).split('\n').map(l=>l.startsWith('## ')?`<h3>${l.slice(3)}</h3>`:l.startsWith('- ')?`<li>${l.slice(2)}</li>`:l?`<p>${l}</p>`:'').join('').replace(/(<li>.*?<\/li>)+/g,'<ul>$&</ul>').replace(/\[\[(.+?)\]\]/g,(_,n)=>wl(n))}
-const W={
- chat:(a,v)=>{const s=ses(v)||(v==='?'?null:cur(a));if(String(v).startsWith('find:')){const id=v.slice(5),r=S.ses.filter(x=>x.id===id);return`<h2>Search</h2><p class="me">[${esc(id)}]</p>${r.map(x=>`<p><button class="wl" data-do="found" data-id="${x.id}">${esc(full(x))}</button></p>`).join('')}`}return s?bub(s):'<h2>Conversation not found</h2><p>This link points to a chat that is no longer here.</p>'},
- unreal:()=>`<svg viewBox="0 0 560 300" style="width:100%"><rect width="560" height="300" rx="6" fill="#39495a"/><path d="M0 210 560 170v130H0z" fill="#5d7487"/><path d="M60 190 280 120 500 176v22L280 146 60 214z" fill="#c9d3da"/><path d="M90 236l90-10 20 44-120 14zM330 214l120-8 24 40-130 14z" fill="#4fc27f" opacity=".75"/><path d="M196 226l130-10 16 44-130 10z" fill="none" stroke="#ff6f6f" stroke-width="3" stroke-dasharray="7 6"/><text x="216" y="252" fill="#fff" font-size="15">no nav mesh</text></svg>`,
- p4:v=>`<h2>${v?'Changelist '+esc(v):'Pending changelists'}</h2>${(v?[v]:['88123','88002','87990']).map(c=>`<p><b>${esc(c)}</b> ${{88123:'Bridge nav modifier, 3 files',88002:'Old shelf: lighting test',87990:'Old shelf: door audio'}[c]||'New link'}</p>`).join('')}`,
- slack:()=>'<h2>#sky-harbor</h2><p><b>Mika</b> Is the bridge fix going in today?</p><p><b>Tom</b> Waiting on the review summary.</p>',
- browser:v=>`<h2>${esc(v||'New tab')}</h2>${v?'<p>Ticket page. Status: in progress.</p>':'<p>No page open.</p>'}`,
- perm:()=>`<h2>Accessibility</h2><p>Allow these apps to control your computer.</p><div class="ask"><p>A SIP is not allowed to press keys.</p><button data-do="grant">Allow A SIP</button></div>`,
- obsidian:v=>{const n=v||'Panel requirements',t=S.tasks.find(t=>t.note===n&&!t.del);if(!S.notes[n])return`<h2>${esc(n)}</h2><p>This note does not exist yet.</p><button class="pb" data-do="blank" data-id="${esc(n)}">Create it</button>`;
- const ss=t?S.ses.filter(s=>s.task===t.id):[],bl=Object.keys(S.notes).filter(k=>k!==n&&S.notes[k].includes(`[[${n}]]`));
- return`<h2>${esc(n)}</h2>${t?`<div class="props"><b>project</b><span>${esc(t.proj)}</span><b>tags</b><span>${esc(t.attrs.join(', '))}</span><b>tickets</b><span>${esc(t.tk.map(k=>t.rep[k]?`${t.rep[k]} (was ${k})`:k).join(', ')||'none')}</span><b>sessions</b><span>${ss.map(s=>wl(s.id)).join(' ')||'none'}</span></div>`:''}${mdn(S.notes[n])}${bl.length?`<h3>Linked from</h3><p>${bl.map(wl).join(', ')}</p>`:''}`}};
-function rWins(){const wide=$('#stage').clientWidth;$('#wins').innerHTML=S.wins.map((w,i)=>{const chat=H[w.a],k=S.wins.length-1-i,p={unreal:[4,30],p4:[34,38],slack:[30,42],obsidian:[36,30],code:[8,37],claude:[22,33],gpt:[28,36],gemini:[12,34],browser:[18,40],perm:[26,34]}[w.a];
- return`<section class="win ${k?'':'top'} ${w.a==='code'||w.a==='gemini'?'term':''} ${/p4|slack|gpt|browser|perm/.test(w.a)?'lt':''}" style="left:${p[0]}%;top:${p[1]}%" data-win="${w.a}" aria-label="${APPS[w.a]} window"><header><span class="el">${APPS[w.a]}</span><button data-do="shut" data-id="${w.a}" aria-label="Close window">✕</button></header><div>${chat?W.chat(w.a,w.v):W[w.a](w.v)}</div>${busyKey&&!k?'<span class="key">Enter</span>':''}</section>`}).join('');
- const top=S.wins.at(-1)?.a;$('#bar2').innerHTML=`<button id="simb" data-do="sim">Simulator</button><span class="apps">${S.wins.map(w=>`<button class="${w.a===top?'on':''}" data-do="app" data-id="${w.a}">${APPS[w.a]}</button>`).join('')}</span><span class="tray"><button class="tr" id="tray" data-do="tray" title="Show or hide the panel">A SIP${S.ses.some(s=>s.st==='pending'&&S.set.harness.includes(s.app))?' !':''}</button></span>`}
-
-/* ---------- simulator ---------- */
+/* ---------- the bar below the desktop ---------- */
 const STEPS=[['punchin','Punch in to start the day','#punch'],['pick','Pick a third focus from the to-do list','#todob'],['jump','Click a frame to jump into that session','#fr-code'],['confirm','Answer the waiting approval in one click','#fr-claude .pill'],['rename','Click a title to rename it, or set its state','#fr-code .tt'],['conn','Hover or tap a circle to check connections','#fr-code .st'],['note','Open a focus and follow its note’s links','#focus .el'],['tool','Add Gemini CLI as another tool in Settings','#gear'],['punchout','Punch out to push everything to Hieda','#punch']];
 const BR=[['mcp','A connection goes down','Red outline on Claude. The circle says which one.','#fr-claude'],['disagree','Two checks disagree','Amber on Claude Code, never a false green.','#fr-code'],['adapter','An app update breaks one tool','GPT says so and keeps its last title. The rest works.','#fr-gpt'],['confirm','Enter can’t be sent','Press Confirm on a waiting session.','.pill'],['link','A session link is dead','Jump to a Claude session, then search by its ID.','#fr-claude'],['remote','Hieda is unreachable','Keep working, then try to punch out.','#punch'],['lock','The MacBook is already punched in','Everything is read only until you decide.','#punch'],['replaced','A linked ticket gets replaced','The first focus keeps the old link, crossed out.','#focus'],['note','A note is missing from the vault','Open the first focus and look under Note.','#focus'],['access','macOS blocks key presses','Switch to Mac, then press Confirm.','.pill']];
-function rSim(){const n=STEPS.filter(s=>S.done[s[0]]).length;$('#sim').innerHTML=`<button class="ib simx" data-do="sim" aria-label="Close simulator">${ic('x')}</button><h1>Simulator</h1><p>The dark strip is the panel. All data and windows are made up.</p>${seg('os',[['win','Windows'],['mac','Mac']],S.os)}
-<h2>Walk through a day, ${n} of ${STEPS.length}</h2>${STEPS.map(([k,l,t])=>`<button class="stp ${S.done[k]?'ok':''}" data-do="spot" data-id="${esc(t)}">${ic(S.done[k]?'ok':'idle')}<span>${l}</span></button>`).join('')}
-<h2>Make something happen</h2><div class="bts"><button class="bt" data-do="evAsk">Ask for approval</button><button class="bt" data-do="evDone">Finish a session</button></div>
-<h2>Break something</h2>${BR.map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!S.br[k]}" data-do="brk" data-id="${k}"><b>${l}</b><em></em><small>${d}</small></button>`).join('')}
-<div class="bts" style="margin-top:14px"><button class="bt" data-do="fixAll">Fix everything</button><button class="bt" data-do="reset">Start over</button></div>`}
-function all(){rStrip();rOv();rWins();rSim();try{localStorage.setItem('asip-mock-set',JSON.stringify(S.set))}catch{}}
-function spot(q){$('#sim').classList.remove('open');if(S.hid){S.hid=false;rStrip()}const e=$(q)||$('#sip .bar');e.classList.remove('spot');void e.offsetWidth;e.classList.add('spot');later(()=>e.classList.remove('spot'),1900)}
+const rBar=()=>Desk.bar({steps:STEPS,done:S.done,breaks:BR,on:S.br,open:brkOpen});
+function all(){rStrip();rOv();Desk.draw();rBar();try{localStorage.setItem('asip-mock-set',JSON.stringify(S.set))}catch{}}
+function spot(q){if(S.hid){S.hid=false;rStrip()}const e=$(q)||$('#sip .bar');e.classList.remove('spot');void e.offsetWidth;e.classList.add('spot');later(()=>e.classList.remove('spot'),1900)}
 
 /* ---------- actions ---------- */
-function work(s){s.st='busy';s.mark='';s.ask='';s.said='Approved. Carrying on.';later(()=>{if(ses(s.id)?.st==='busy'&&ses(s.id).said==='Approved. Carrying on.'){const x=ses(s.id);x.st='idle';x.said='Finished.';if(S.set.notify)toast(`${x.id} finished in ${H[x.app].name}.`,'',['Jump','jump',x.id]);all()}},9000)}
+const show=(a,v)=>Desk.show(a,v);
+/* what the desktop around the panel needs from it */
+const wants=s=>S.set.notify&&S.set.harness.includes(s.app);
+const host={S:()=>S,title:full,tools:()=>S.set.harness,draw:()=>all(),clear:()=>$('#sip').offsetTop+$('#sip').offsetHeight,
+ asked(s){if(wants(s))toast(`${s.off?'Your chat':s.id} is waiting for you in ${H[s.app].name}.`,'w',['Jump','jump',s.id])},
+ done(s){if(wants(s))toast(`${s.off?'Your chat':s.id} finished in ${H[s.app].name}.`,'',['Jump','jump',s.id])},
+ answered(){did('confirm');all()},
+ create(app,text){const s={id:'o'+Date.now().toString(36),app,off:1,date:md(0),title:text.slice(0,40),mark:'',st:'idle',proj:'',log:[]};S.ses.push(s);return s},
+ fail(on){if(on===!!S.br.mcp)return false;if(on)S.br.mcp=1;else delete S.br.mcp;all();return true}};
 function newTask(){let id='n'+Date.now();if(edit('New task',()=>{S.tasks.unshift({...T(id,'New task','today',0,S.tags.p[0],[],'',''),cr:stamp(),up:stamp()})}))open('task',id),later(()=>$('#ti')?.select(),0)}
 function sync(ms,ok,bad){S.punch='sync';all();later(()=>{S.br.remote?bad():ok();all()},ms)}
 function toFocus(i){if(S.focus.includes(i))return;if(S.punch==='in'&&S.focus.length>=S.set.maxFocus)return open('swap',i);const t=task(i);if(edit('Focus: '+t.title,()=>{if(t.b!=='today')t.b='today';S.focus.push(i);touch(t)},'Now a focus.'))did('pick')}
@@ -192,13 +175,13 @@ const A={
   if(S.set.confirm==='jump')return toast('Jumped to it. Press Allow there.');
   if(S.os==='mac'&&S.br.access)return toast('macOS won’t let A SIP press keys yet. The session is open for you.','e',['Fix permission','perm']);
   if(S.br.confirm)return later(()=>toast(`${H[s.app].name} didn’t come to the front, so Enter was not sent.`,'e',['Try again','confirm',i]),500);
-  busyKey=1;rWins();later(()=>{busyKey=0;const x=ses(i);if(x){work(x);did('confirm');toast(`Confirmed in ${H[x.app].name}.`)}all()},1000)},
- allow(i){work(ses(i));did('confirm');all()},perm(){show('perm')},grant(){delete S.br.access;S.wins=S.wins.filter(w=>w.a!=='perm');all();toast('Allowed. Confirm works now.')},
+  Desk.press(i);later(()=>{Desk.press('');const x=ses(i);if(x){Desk.answer(x,true);did('confirm');toast(`Confirmed in ${H[x.app].name}.`)}all()},1000)},
+ perm(){show('perm')},grant(){delete S.br.access;Desk.close('perm');all();toast('Allowed. Confirm works now.')},
  chan(i){did('conn');if(ov?.k==='chan'&&ov.id===i&&ov.stick)return A.close();open('chan',i,i)},
  sessions(i){ov?.k==='sessions'&&ov.id===i?A.close():open('sessions',i,i)},session(i){open('session',i,ses(i).app)},
  auto(i){delete S.pick[i];all()},pickS(i){S.pick[ses(i).app]=i;all()},pin(i){const s=ses(i);s.pin=!s.pin;all();toast(s.pin?'Pinned.':'Unpinned.')},
  mark(m,e){const s=ses(e.dataset.s);if(edit(`${s.id} state: ${m||'active'}`,()=>s.mark=m))did('rename'),toast('Title is now '+full(s))},
- register(i){const s=ses(i),id=H[s.app].code+S.next[s.app];if(edit('Register '+id,()=>{S.next[s.app]++;s.off=0;s.id=id;s.date=md(0);S.wins.forEach(w=>w.v===i&&(w.v=id))}))open('session',id,s.app),rWins(),toast('Hieda returned '+full(s))},
+ register(i){const s=ses(i),id=H[s.app].code+S.next[s.app];if(edit('Register '+id,()=>{S.next[s.app]++;s.off=0;s.id=id;s.date=md(0);Desk.rename(i,id)}))open('session',id,s.app),Desk.draw(),toast('Hieda returned '+full(s))},
  todo(){ov?.k==='todo'?A.close():(query='',tab='today',open('todo'))},tab(t){tab=t;query='';rOv()},task(i){open('task',i)},newT:newTask,
  focusT:toFocus,swapT(o,e){const i=e.dataset.s;if(edit('Swap focus: '+task(i).title,()=>{S.focus=S.focus.map(f=>f===o?i:f);task(i).b='today'},'Swapped.'))did('pick');A.close()},
  unfocus(i){edit('Back to to-do: '+task(i).title,()=>S.focus=S.focus.filter(f=>f!==i),'Back in the to-do list.')},
@@ -208,10 +191,10 @@ const A={
  untag(i,e){const t=task(i),x=e.dataset.s;edit(`Untag ${x}: ${t.title}`,()=>t.attrs=t.attrs.filter(a=>a!==x))},
  undo(){if(undo){Object.assign(S,undo);undo=null;all();toast('Undone.')}},
  ticket(i){show('browser',i);A.close()},cl(i){show('p4',i);A.close()},
- note(i){did('note');show('obsidian',i);A.close()},blank(i){if(edit('New note: '+i,()=>S.notes[i]='## Purpose\nWhat this is for.'))show('obsidian',i)},
+ note(i){did('note');show('obsidian',i);A.close()},
  mkNote(i){const t=task(i),n=t.title,ss=S.ses.filter(s=>s.task===i);if(edit('Report: '+n,()=>{t.note=n;delete S.br.note;S.notes[n]=`## Purpose\n${t.title}.\n\n## Where it stands\n${ss.map(s=>`- [[${s.id}]] ${s.title}: ${stWord(s).toLowerCase()}`).join('\n')||'- No sessions linked yet'}\n\n## Next step\n${t.next||'Not decided.'}`}))A.note(n)},
  refind(){delete S.br.note;all();toast('Found it in Archive/2026. Link repaired.')},
- app(a){const on=S.wins.some(w=>w.a===a);show(a);ov=null;rOv();if(!on)toast('Started '+APPS[a]+'.')},shut(a){S.wins=S.wins.filter(w=>w.a!==a);rWins()},
+ app(a){const on=Desk.wins().some(w=>w.app===a);show(a);ov=null;rOv();if(!on)toast('Started '+APPS[a]+'.')},
  punch(){ov?.k==='punch'?A.close():open('punch')},
  punchIn(){if(S.punch!=='out')return;if(S.br.lock)return open('punch');sync(1100,()=>{S.punch='in';S.since=hm();let x='';if(S.first){S.first=false;S.tasks.unshift(T('t0','Reply to the lighting notes','today',0,'Sky Harbor',['review'],'Added from the phone',''));x=' 1 new task came in.'}ov=null;did('punchin');toast('Punched in. Hieda is locked.'+x)},()=>{S.punch='out';toast('Hieda didn’t answer, so you’re still punched out. The last copy stays readable.','e',['Try again','punchIn'])})},
  punchOut(){const n=S.dirty.length;sync(1200,()=>{S.punch='out';S.dirty=[];ov=null;did('punchout');toast(`Punched out. ${n} change${n===1?'':'s'} pushed, Hieda unlocked.`)},()=>{S.punch='in';ov={k:'punch',id:''};toast(`Hieda didn’t answer. You’re still punched in and ${n} change${n===1?' is':'s are'} safe here.`,'e',['Try again','punchOut'])})},
@@ -222,26 +205,25 @@ const A={
  sTog(a){const s=S.set.shorts;S.set.shorts=s.includes(a)?s.filter(x=>x!==a):[...s,a];all()},
  maxFocus(v){S.set.maxFocus=+v;const extra=S.focus.splice(+v);all();if(extra.length)toast(`${extra.length} focus went back to the to-do list.`)},tagCap(v){S.set.tagCap=+v;all()},notify(v){S.set.notify=v==='true';all()},setReset(){S.set=clone(DEF);all()},
  collapse(){S.col=!S.col;ov=null;all()},hide(){S.hid=true;ov=null;all();toast('Hidden. Click A SIP in the taskbar to bring it back.','',['Show','tray'])},tray(){S.hid=!S.hid;ov=null;all()},
- retry(){if(S.br.adapter)toast('Still can’t read it. Turn the break off in the simulator to fix it.','w');else all()},
- sim(){$('#sim').classList.toggle('open')},os(v){S.os=v;all()},spot(q){spot(q)},
- evAsk(){const s=S.ses.find(s=>s.app==='code'&&s.st!=='pending')||S.ses.find(s=>s.app==='claude'&&s.st!=='pending');if(!s)return;s.st='pending';s.mark='!';s.said='';s.ask=s.app==='code'?'Run p4 submit on changelist 88123?':'Update this task in Hieda?';delete S.pick[s.app];all();spot('#fr-'+s.app);if(S.set.notify)toast(`${s.id} is waiting for you in ${H[s.app].name}.`,'w',['Jump','jump',s.id])},
- evDone(){const s=S.ses.find(s=>s.st==='busy'&&S.set.harness.includes(s.app));if(!s)return toast('Nothing is working right now.');s.st='idle';s.said='Finished.';all();$('#sim').classList.remove('open');if(S.set.notify)toast(`${s.id} finished in ${H[s.app].name}.`,'',['Jump','jump',s.id])},
+ retry(){if(S.br.adapter)toast('Still can’t read it. Turn this off under Break it.','w');else all()},
+ os(v){S.os=v;all()},brkP(){brkOpen=!brkOpen;rBar()},tour(){const s=STEPS.find(s=>!S.done[s[0]]);if(!s){brkOpen=true;return rBar()}brkOpen=false;rBar();spot(s[2])},
+ evAsk(){brkOpen=false;const s=S.ses.find(s=>s.app==='code'&&s.st!=='pending')||S.ses.find(s=>s.app==='claude'&&s.st!=='pending');if(!s)return;Desk.ask(s,s.app==='code'?'Run p4 submit on changelist 88123?':'Update this task in Hieda?');spot('#fr-'+s.app)},
+ evDone(){brkOpen=false;const s=S.ses.find(s=>s.st==='busy'&&S.set.harness.includes(s.app));if(!s){rBar();return toast('Nothing is working right now.')}Desk.finish(s)},
  brk(k){const on=!S.br[k];if(on)S.br[k]=1;else delete S.br[k];const t1=task('t1');
   if(k==='lock'&&on){if(S.punch==='in'){delete S.br.lock;toast('You’re punched in, so the MacBook can’t. Punch out first to try this.','w');return all()}}
   if(k==='replaced'&&t1)t1.rep=on?{'AI-412':'AI-431'}:{};
   if(k==='adapter'&&on&&!S.set.harness.includes('gpt'))S.set.harness.push('gpt');
-  if(k==='access'&&on)S.os='mac';if((k==='confirm'||k==='access')&&on&&!S.ses.some(s=>s.st==='pending'&&s.app==='claude')){const s=ses('Q42');if(s){s.st='pending';s.mark='!';s.said='';s.ask='Post the review summary to Slack #sky-harbor?';delete S.pick.claude}}
-  ov=null;all();if(on){spot(BR.find(b=>b[0]===k)[3]);if(k==='replaced')toast('AI-412 was replaced by AI-431. The old link is kept.','w',['Show','task','t1'])}},
- fixAll(){S.br={};const t=task('t1');if(t)t.rep={};all();toast('Everything works again.')},reset(){S=fresh();ov=null;all();$('#sim').classList.remove('open');toast('Back to the start.')}};
+  if(k==='access'&&on)S.os='mac';if((k==='confirm'||k==='access')&&on&&!S.ses.some(s=>s.st==='pending'&&s.app==='claude')){const s=ses('Q42');if(s)Desk.ask(s,'Post the review summary to Slack #sky-harbor?')}
+  ov=null;if(on)brkOpen=false;all();if(on){spot(BR.find(b=>b[0]===k)[3]);if(k==='replaced')toast('AI-412 was replaced by AI-431. The old link is kept.','w',['Show','task','t1'])}},
+ fixAll(){S.br={};const t=task('t1');if(t)t.rep={};brkOpen=false;all();toast('Everything works again.')},reset(){S=fresh();ov=null;brkOpen=false;Desk.reset();all();toast('Back to the start.')}};
 for(const k of['focusPos','shortPos','confirm_','titleClick'])A[k]=A[k]||(v=>{S.set[k]=v;all()});
 
 const setSeg=e=>{const g=e.closest('#ov .seg');return g&&e.dataset.do==='confirm'};
-document.addEventListener('click',ev=>{const e=ev.target.closest('[data-do]');$('#menu').innerHTML='';
+document.addEventListener('click',ev=>{const e=ev.target.closest('[data-do]');$('#menu').innerHTML='';if(brkOpen&&!ev.target.closest('#brk,#demo')){brkOpen=false;rBar()}
  if(e){if(setSeg(e)){S.set.confirm=e.dataset.id;return all()}if(e.closest('.to'))e.closest('.to').remove();A[e.dataset.do](e.dataset.id,e);return}
- const w=ev.target.closest('[data-win]');if(w&&S.wins.at(-1).a!==w.dataset.win)show(w.dataset.win);
- if(ov&&!ev.target.closest('#ov,#sip,#sim'))A.close()});
+ if(ov&&!ev.target.closest('#ov,#sip,#demo,#brk'))A.close()});
 document.addEventListener('keydown',e=>{if(e.target.id==='ren'){if(e.key==='Enter')rename(e.target.value);if(e.key==='Escape'){S.edit='';e.target.remove();rStrip()}return}
- if(e.key==='Escape'&&(ov||$('#sim').classList.contains('open'))){$('#sim').classList.remove('open');A.close()}
+ if(e.key==='Escape'&&brkOpen){brkOpen=false;rBar()}else if(e.key==='Escape'&&ov)A.close();
  if(e.key==='Enter'&&e.target.matches('.fr'))e.target.click();if(e.key==='Enter'&&e.target.matches('#ov input[data-ch]'))e.target.blur()});
 function rename(v){const s=ses(S.edit);S.edit='';$('#ren')?.remove();v=v.trim();if(s&&v&&v!==s.title){if(edit(`Rename ${s.off?'one-off':s.id}`,()=>s.title=v))did('rename'),toast('Title is now '+full(s))}else rStrip()}
 document.addEventListener('focusout',e=>{if(e.target.id==='ren'&&S.edit)rename(e.target.value)});
@@ -254,7 +236,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value
 document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||S.edit)return;const c=e.target.closest('[data-hov]');clearTimeout(hoverT);
  if(c&&!(ov?.stick)&&!(ov?.k==='chan'&&ov.id===c.dataset.hov))hoverT=later(()=>{ov={k:'chan',id:c.dataset.hov,app:c.dataset.hov};did('conn');rOv()},S.set.hover);
  else if(ov&&!ov.stick&&!e.target.closest('#ov')&&!c)hoverT=later(()=>{if(ov&&!ov.stick){ov=null;rOv()}},Math.max(200,S.set.hover))});
-document.addEventListener('contextmenu',e=>{const s=e.target.closest('#sip');if(!s)return;e.preventDefault();const r=e.target.closest('[data-rib]')?.dataset.rib,b=$('#stage').getBoundingClientRect(),m=$('#menu');m.innerHTML=r?`<button data-do="settings" data-id="${r}">Settings</button>`:'<button data-do="settings" data-id="feel">Settings</button><button data-do="collapse">Collapse or expand</button><button data-do="hide">Hide to tray</button>';m.style.left=Math.min(e.clientX-b.left,b.width-180)+'px';m.style.top=e.clientY-b.top+'px'});
+document.addEventListener('contextmenu',e=>{const s=e.target.closest('#sip');if(!s)return;e.preventDefault();const r=e.target.closest('[data-rib]')?.dataset.rib,b=$('#desk').getBoundingClientRect(),m=$('#menu');m.innerHTML=r?`<button data-do="settings" data-id="${r}">Settings</button>`:'<button data-do="settings" data-id="feel">Settings</button><button data-do="collapse">Collapse or expand</button><button data-do="hide">Hide to tray</button>';m.style.left=Math.min(e.clientX-b.left,b.width-180)+'px';m.style.top=e.clientY-b.top+'px'});
 /* drag: tasks onto tabs or the focus ribbon, shortcut chips to reorder, grip to move */
 document.addEventListener('dragstart',e=>{const t=e.target.closest?.('[data-task],[data-chip]');if(t){drag={...t.dataset};e.dataTransfer.setData('text/plain','')}});
 const dz=e=>drag&&(drag.task?e.target.closest?.('[data-drop]'):e.target.closest?.('[data-chip]'));
@@ -262,9 +244,9 @@ document.addEventListener('dragover',e=>{document.querySelectorAll('.drop').forE
 document.addEventListener('drop',e=>{const z=dz(e),d=drag;drag=null;if(!z)return;e.preventDefault();if(d.task){const k=z.dataset.drop,t=task(d.task);if(k==='focus')toFocus(t.id);else if(t.b!==k)edit(`Move to ${k}: ${t.title}`,()=>{t.b=k;if(k!=='today')S.focus=S.focus.filter(f=>f!==t.id);touch(t)},'Moved to '+k+'.')}else{const s=S.set.shorts;s.splice(s.indexOf(d.chip),1);s.splice(s.indexOf(z.dataset.chip),0,d.chip);all()}});
 document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'))});
 let mv=null,dx=0,dy=0;document.addEventListener('pointerdown',e=>{if(e.target.closest('#grip'))mv={x:e.clientX-dx,y:e.clientY-dy}});
-document.addEventListener('pointermove',e=>{if(!mv)return;const r=$('#stage'),m=Math.max(0,(r.clientWidth-$('#sip').offsetWidth)/2+(S.col?0:120));dx=Math.max(-m,Math.min(m,e.clientX-mv.x));dy=Math.max(-10,Math.min(r.clientHeight*.4,e.clientY-mv.y));$('#sip').style.setProperty('--dx',dx+'px');$('#sip').style.setProperty('--dy',dy+'px');rOv()});
+document.addEventListener('pointermove',e=>{if(!mv)return;const r=$('#desk'),m=Math.max(0,(r.clientWidth-$('#sip').offsetWidth)/2+(S.col?0:120));dx=Math.max(-m,Math.min(m,e.clientX-mv.x));dy=Math.max(-10,Math.min(r.clientHeight*.4,e.clientY-mv.y));$('#sip').style.setProperty('--dx',dx+'px');$('#sip').style.setProperty('--dy',dy+'px');rOv()});
 document.addEventListener('pointerup',()=>mv=null);addEventListener('resize',()=>{if(!$('#ov').contains(document.activeElement))rOv()});
-function start(d){S=d?.S||fresh();if(S.punch==='sync')S.punch='out';if(!d?.S)try{const s=JSON.parse(localStorage.getItem('asip-mock-set'));if(s)S.set={...clone(DEF),...s}}catch{}all()}
+function start(d){S=d?.S||fresh();if(S.punch==='sync')S.punch='out';if(!d?.S)try{const s=JSON.parse(localStorage.getItem('asip-mock-set'));if(s)S.set={...clone(DEF),...s}}catch{}Desk.start(host);all()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
 window.__mock={get S(){return S},A};
 }
