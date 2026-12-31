@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>A SIP — Modular</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./desktop/desktop.css" />
+  </head>
+  <body>
+    <main id="desk" aria-label="Simulated desktop">
+      <article id="pad">
+        <div class="row">
+          <span id="project" class="mono grow"></span>
+          <button id="before" aria-label="Previous focus">←</button>
+          <button id="after" aria-label="Next focus">→</button>
+        </div>
+        <button id="title"></button>
+        <textarea
+          id="notes"
+          data-main
+          data-k="notes"
+          aria-label="Task notes"
+          spellcheck="false"
+        ></textarea>
+        <div id="links" class="actions"></div>
+      </article>
+      <section id="sip" aria-label="A SIP">
+        <div id="top">
+          <button
+            id="line"
+            aria-expanded="false"
+            aria-controls="bar"
+          ></button>
+          <div class="apps">
+            <button id="write" title="Scratchpad" aria-label="Scratchpad">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 15 16 4l4 4L9 19l-5 1z" />
+              </svg>
+            </button>
+            <button id="list" title="To do" aria-label="To do">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m2 6 2 2 4-5M11 6h11
+          M2 13l2 2 4-5m3 3h11M2 20h20"
+                />
+              </svg>
+            </button>
+            <button
+              id="all"
+              title="All sessions"
+              aria-label="All sessions"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="m3 5 7 7-7 7m10-1h9" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="ask" hidden aria-live="polite">
+          <button id="question"></button>
+          <button id="ok"></button>
+        </div>
+        <canvas id="trace" aria-hidden="true" hidden></canvas>
+        <article id="bar" hidden aria-label="A SIP attention panel">
+          <i class="bolt"></i><i class="bolt"></i>
+          <i class="bolt"></i><i class="bolt"></i>
+          <header>
+            <h1>
+              <svg viewBox="0 0 50 36" aria-hidden="true">
+                <path
+                  d="M2 26 9 10h6L8 26zm9 5L22 5h6L17 31z
+                  m9 5L35 0h6L26 36zm13-5L44 5h6L39 31z"
+                />
+              </svg>
+              ASIP
+            </h1>
+            <div id="model" class="mono">Modular <b>11</b></div>
+            <div class="speaker"></div>
+            <button id="punch">Punch in</button>
+            <button id="tools" aria-label="Settings" title="Settings">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+                <circle cx="9.5" cy="7" r="2.5" />
+                <circle cx="14.5" cy="17" r="2.5" />
+              </svg>
+            </button>
+            <button id="fold" aria-label="Close panel" title="Fold panel">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 10h6V4m0 6L3 3m17 11h-6v6m0-6 7 7" />
+              </svg>
+            </button>
+          </header>
+          <section id="display" aria-label="Focus monitor">
+            <div class="display-head mono">
+              <span><i></i>Current focus</span>
+              <button
+                id="prev"
+                aria-label="Previous focus"
+                title="Previous focus"
+              >
+                ‹
+              </button>
+              <span id="position"></span>
+              <button
+                id="next"
+                aria-label="Next focus"
+                title="Next focus"
+              >
+                ›
+              </button>
+            </div>
+            <button id="focus" title="Open focus task">
+              <strong></strong>
+              <span></span>
+            </button>
+            <div id="scope">
+              <canvas
+                width="1280"
+                height="208"
+                aria-hidden="true"
+              ></canvas>
+            </div>
+            <div id="message">
+              <button id="journal">
+                Open scratchpad <span>→</span>
+              </button>
+            </div>
+          </section>
+          <section id="timer" aria-label="Focus timer">
+            <h2 class="rule mono">Focus timer</h2>
+            <div
+              id="dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Focus duration in minutes"
+              aria-valuemin="1"
+              aria-valuemax="60"
+              title="Drag or use the arrow keys to set minutes"
+            >
+              <svg viewBox="0 0 220 220" aria-hidden="true"></svg>
+              <div class="knob">
+                <div class="cap"><div class="needle"></div></div>
+              </div>
+            </div>
+            <div class="readout">
+              <time>25:00</time>
+              <button
+                id="reset"
+                title="Reset timer"
+                aria-label="Reset timer"
+              >
+                ↺
+              </button>
+            </div>
+          </section>
+          <section id="keys" aria-label="Agent channels and to-do list">
+            <h2 class="rule mono">Channels</h2>
+            <div id="channels"></div>
+            <button class="key dark" id="todob" title="Open to-do list">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m2 6 2 2 4-5M11 6h11
+          M2 13l2 2 4-5m3 3h11M2 20h20"
+                />
+              </svg>
+              <b class="mono"></b>To do
+            </button>
+          </section>
+          <button class="key orange" id="start">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 2 21 12 4 22Z" />
+            </svg>
+            Start
+          </button>
+          <button class="key orange" id="pause" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 2h5v20H5zm9 0h5v20h-5z" />
+            </svg>
+            Pause
+          </button>
+        </article>
+      </section>
+    </main>
+    <div id="demo"></div>
+    <div id="brk"></div>
+    <dialog aria-labelledby="heading">
+      <header>
+        <button id="back" aria-label="Back">←</button>
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="Close">×</button>
+      </header>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <!-- desktop -->
+<script src="./kit/morphdom.js"></script>
+<script src="./kit/core.js"></script>
+<script src="./kit/draw.js"></script>
+<script src="./desktop/desk.js"></script>
+<script src="./desktop/features/windows.js"></script>
+<script src="./desktop/features/talk.js"></script>
+<script src="./desktop/features/day.js"></script>
+<script src="./desktop/features/rooms.js"></script>
+<script src="./desktop/features/world.js"></script>
+<script src="./desktop/apps/parts.js"></script>
+<script src="./desktop/apps/chat.js"></script>
+<script src="./desktop/apps/terminal.js"></script>
+<script src="./desktop/apps/slack.js"></script>
+<script src="./desktop/apps/perforce.js"></script>
+<script src="./desktop/apps/browser.js"></script>
+<script src="./desktop/apps/unreal.js"></script>
+<script src="./desktop/apps/obsidian.js"></script>
+<script src="./desktop/apps/system.js"></script>
+<script src="./desktop/views/wallpaper.js"></script>
+<script src="./desktop/views/note.js"></script>
+<script src="./desktop/views/windows.js"></script>
+<script src="./desktop/views/pointer.js"></script>
+<script src="./desktop/views/writing.js"></script>
+<script src="./desktop/views/shell.js"></script>
+<script src="./desktop/views/menu.js"></script>
+<script src="./desktop/views/switcher.js"></script>
+<script src="./desktop/views/bar.js"></script>
+<script src="./desktop/desktop.js"></script>
+<!-- /desktop -->
+    <script src="./kit/features/tasks.js"></script>
+    <script src="./kit/features/sessions.js"></script>
+    <script src="./kit/features/timer.js"></script>
+    <script src="./kit/features/punch.js"></script>
+    <script src="./kit/features/attention.js"></script>
+    <script src="./kit/features/presence.js"></script>
+    <script src="./kit/effects/motion.js"></script>
+    <script src="./kit/effects/trace.js"></script>
+    <script src="./kit/views/toast.js"></script>
+    <script src="./kit/views/sheet.js"></script>
+    <script src="./data.js"></script>
+    <script src="./views/scope.js"></script>
+    <script src="./views/line.js"></script>
+    <script src="./views/alert.js"></script>
+    <script src="./views/panel.js"></script>
+    <script src="./views/focus.js"></script>
+    <script src="./views/timer.js"></script>
+    <script src="./views/channels.js"></script>
+    <script src="./views/scratchpad.js"></script>
+    <script src="./views/todo.js"></script>
+    <script src="./views/sheets.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
