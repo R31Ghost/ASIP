@@ -518,6 +518,131 @@
     button:disabled {
       opacity: 0.5;
     }
+
+    dialog.quick,
+    dialog.extra {
+      padding: 16px;
+      max-height: 96dvh;
+    }
+    .quick .bar,
+    .extra .bar {
+      margin: 0;
+      gap: 6px;
+    }
+    .quick .bar button,
+    .extra button {
+      padding: 7px 10px;
+    }
+    .quick label,
+    .quick p,
+    .extra label {
+      margin: 0;
+    }
+    .quick p {
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .quick .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .quick > * + *,
+    .extra > * + * {
+      margin-top: 10px !important;
+    }
+    .quick label {
+      min-width: 0;
+    }
+    .quick input[type="date"],
+    .quick input[type="text"],
+    .quick .choice {
+      width: 100%;
+      min-width: 0;
+      margin: 3px 0 0;
+      padding: 8px;
+      font: inherit;
+      height: 41px;
+    }
+    .quick .choice {
+      background: #111113;
+      border: 1px solid #484853;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .quick .choice:after {
+      content: "›";
+      color: var(--ink);
+    }
+    .quick .switches label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      cursor: pointer;
+    }
+    .quick input[role="switch"] {
+      appearance: none;
+      flex: none;
+      width: 38px;
+      height: 23px;
+      border-radius: 16px;
+      background: #494952;
+      padding: 3px;
+      margin: 0;
+    }
+    .quick input[role="switch"]:before {
+      display: block;
+      content: "";
+      border-radius: 50%;
+      background: white;
+      width: 17px;
+      height: 17px;
+    }
+    .quick input[role="switch"]:checked {
+      background: #818cf8;
+    }
+    .quick input[role="switch"]:checked:before {
+      margin-left: auto;
+    }
+    .quick .notes {
+      color: var(--ink);
+      padding: 4px 0;
+      text-align: left;
+    }
+    .extra .option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #282832;
+    }
+    .extra .option[aria-pressed="true"] {
+      color: var(--ink);
+    }
+    .extra textarea {
+      height: min(17dvh, 130px);
+      resize: none;
+      font-size: 16px;
+    }
+    @media (max-width: 420px), (max-height: 600px) {
+      dialog.quick,
+      dialog.extra {
+        padding: 12px;
+      }
+      .quick > * + *,
+      .extra > * + * {
+        margin-top: 6px !important;
+      }
+      .quick .bar button {
+        padding: 5px 7px;
+        font-size: 13px;
+      }
+      .quick .pair {
+        gap: 7px;
+      }
+    }
   </style>
 
   <header>
@@ -629,6 +754,7 @@
       timer = setTimeout(() => ($("#hint").textContent = ""), 3000);
     }
     function modal(title) {
+      dlg.className = "";
       dlg.replaceChildren();
       let h = el(dlg, "div", null, "bar");
       el(h, "h2", title);
@@ -644,13 +770,87 @@
       if (v.due === (field(old, "due") ? old.due : t.due_date || ""))
         delete v.due;
       if (v.planned === (t.planned_date || "")) delete v.planned;
-      for (let k of ["note", "instruction"]) if (!v[k]?.trim()) delete v[k];
+      for (let k of ["note", "instruction", "tagHints"])
+        if (!v[k]?.trim()) delete v[k];
       if (Object.keys(v).length) draft[id] = v;
       else delete draft[id];
       render();
     }
+    function popup(name) {
+      const pop = el(document.body, "dialog", null, "extra");
+      const bar = el(pop, "div", null, "bar");
+      el(bar, "h2", name);
+      btn(bar, "✕", () => pop.close(), "push").ariaLabel = "Close";
+      pop.addEventListener("close", () => pop.remove(), { once: true });
+      return pop;
+    }
+    function pair(a, b, cls = "") {
+      const row = el(dlg, "div", null, "pair " + cls);
+      row.append(a.parentElement, b.parentElement);
+    }
+
+    function extras(old) {
+      let notes = old.notes || old.note || "",
+        instructions = old.instruction || "";
+      const more = btn(
+        dlg,
+        "",
+        () => {
+          const pop = popup("Task details");
+          const note = el(el(pop, "label", "Note to keep"), "textarea");
+          const instruction = el(
+            el(pop, "label", "Instructions for the agent"),
+            "textarea",
+          );
+          note.value = notes;
+          instruction.value = instructions;
+          for (const x of [note, instruction]) {
+            x.spellcheck = false;
+            x.autocomplete = "off";
+          }
+          const bar = el(pop, "div", null, "bar");
+          btn(bar, "Cancel", () => pop.close());
+          btn(
+            bar,
+            "Done",
+            () => {
+              notes = note.value;
+              instructions = instruction.value;
+              refreshLabel();
+              pop.close();
+            },
+            "primary push",
+          );
+          pop.showModal();
+        },
+        "notes",
+      );
+
+      function refreshLabel() {
+        more.textContent =
+          (notes || instructions ? "Edit" : "Add") + " note or instructions  ›";
+      }
+      refreshLabel();
+      return () => ({ notes, instruction: instructions });
+    }
+    function tagField(old) {
+      const x = el(el(dlg, "label", "Tags to add"), "input");
+      x.type = "text";
+      x.placeholder = "Approximate names, comma separated";
+      x.value = old?.tagHints || "";
+      x.autocomplete = "off";
+      x.spellcheck = false;
+      return x;
+    }
+    function suggest(hints) {
+      return hints
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+    }
     function panel(t, id, date, focusDate) {
       modal(t.task);
+      dlg.className = "quick";
       el(
         dlg,
         "p",
@@ -689,18 +889,8 @@
         "Planned date",
         draft[id]?.planned ?? t.planned_date ?? "",
       );
-      let fields = {};
-      for (let [k, label] of [
-        ["instruction", "Instructions for the agent"],
-        ["note", "Note to append as written"],
-      ]) {
-        let x = el(el(dlg, "label", label), "textarea");
-        x.spellcheck = false;
-        x.autocomplete = "off";
-        x.rows = 2;
-        x.value = draft[id]?.[k] || "";
-        fields[k] = x;
-      }
+      const tag = tagField(draft[id]);
+      const extra = extras(draft[id] || {});
       let bar = el(dlg, "div", null, "bar");
       btn(bar, "Cancel", () => dlg.close());
       btn(
@@ -710,8 +900,9 @@
           edit(id, {
             due: d.value,
             planned: planned.value,
-            instruction: fields.instruction.value,
-            note: fields.note.value,
+            instruction: extra().instruction,
+            tagHints: tag.value,
+            note: extra().notes,
           });
           dlg.close();
         },
@@ -751,10 +942,38 @@
         else input.value = old[prop] ?? "";
         return input;
       }
+      dlg.className = "quick";
       function menu(label, prop, items) {
-        let x = el(el(dlg, "label", label), "select");
-        for (const [value, title] of items) x.add(new Option(title, value));
-        x.value = old[prop] ?? items[0][0];
+        const wrap = el(dlg, "div");
+        el(wrap, "small", label);
+        const x = btn(
+          wrap,
+          "",
+          () => {
+            const pop = popup(label);
+            for (const [v, name] of items) {
+              const option = btn(
+                pop,
+                name,
+                () => {
+                  select(v);
+                  update();
+                  pop.close();
+                },
+                "option",
+              );
+              option.setAttribute("aria-pressed", v === x.value);
+            }
+            pop.showModal();
+          },
+          "choice",
+        );
+        function select(v) {
+          x.value = v;
+          x.textContent = items.find(([value]) => value === v)[1];
+          x.setAttribute("aria-label", label + " · " + x.textContent);
+        }
+        select(String(old[prop] ?? ""));
         return x;
       }
       const title = field("Task", "text", "task");
@@ -776,19 +995,18 @@
         ["personal", "Personal"],
         ["long_term", "Long term"],
       ]);
+      pair(priority, category);
       const planned = field("Planned date", "date", "planned_date"),
         due = field("Due date", "date", "due_date");
-      const mode = menu("Mode", "mode", [
-        ["active", "Active"],
-        ["passive", "Passive"],
-      ]);
-      const important = field("Important ", "checkbox", "important");
-      const note = field("Note", "textarea", "notes");
-      const instruction = field(
-        "Instructions for the agent",
-        "textarea",
-        "instruction",
-      );
+      pair(planned, due);
+      const passive = field("Passive", "checkbox", "passive");
+      passive.checked = old.mode === "passive";
+      const important = field("Important", "checkbox", "important");
+      for (const x of [passive, important]) x.setAttribute("role", "switch");
+      pair(passive, important, "switches");
+      const help = el(dlg, "p");
+      const tag = tagField(old);
+      const extra = extras(old);
       function values() {
         return {
           task: title.value.trim(),
@@ -796,10 +1014,10 @@
           category: category.value || null,
           planned_date: planned.value || null,
           due_date: due.value || null,
-          mode: mode.value,
+          mode: passive.checked ? "passive" : "active",
           important: important.checked,
-          notes: note.value,
-          instruction: instruction.value,
+          ...extra(),
+          tagHints: tag.value,
         };
       }
       function change(value) {
@@ -822,6 +1040,9 @@
       function update() {
         const v = values(),
           needs = missing(v);
+        help.textContent = passive.checked
+          ? "Passive · Keep on your radar without actively pursuing it."
+          : "Active · You’re moving this task forward now.";
         submit.disabled = !v.task;
         state.textContent = !v.task
           ? "Enter a task title."
@@ -832,7 +1053,7 @@
       for (const x of dlg.querySelectorAll("input,select,textarea"))
         x.oninput = update;
       update();
-      title.focus();
+      title.placeholder = "What needs doing?";
     }
     $("#newTask").onclick = () => addTask();
     function pending() {
@@ -1149,10 +1370,11 @@
         report = [];
       for (let [k, v] of Object.entries(draft)) {
         if (v.create) {
-          const { instruction, ...task } = v.create;
+          const { instruction, tagHints, ...task } = v.create;
           const expected = missing(task).length ? "to_process" : "open";
           edits.push({
             create: task,
+            ...(tagHints?.trim() ? { tag_suggestions: suggest(tagHints) } : {}),
             request_id: k,
             expected_status: expected,
             ...(instruction.trim() ? { instruction } : {}),
@@ -1171,6 +1393,7 @@
                 " · Due: " +
                 (task.due_date || "unset"),
               task.notes ? "Note: " + task.notes : "",
+              tagHints?.trim() ? "Tags to match: " + tagHints : "",
               instruction ? "Instruction: " + instruction : "",
             ]
               .filter(Boolean)
@@ -1217,6 +1440,10 @@
               (v.planned || "unset"),
           );
         }
+        if (v.tagHints) {
+          edit.tag_suggestions = suggest(v.tagHints);
+          lines.push("Tags to match: " + v.tagHints);
+        }
         if (v.instruction) {
           edit.instruction = v.instruction;
           lines.push("Instruction: " + v.instruction);
@@ -1232,6 +1459,11 @@
         app: "Akasha",
         mode: dry.checked ? "preview_only_no_writes" : "apply_and_verify",
         skip: "ambiguous or stale tasks",
+        ...(edits.some((e) => e.tag_suggestions)
+          ? {
+              tags: "Match registered project or attribute tags. Preserve existing tags. Ask about uncertain or missing matches. Never create tags automatically.",
+            }
+          : {}),
         return: "compact view and change report",
         edits,
       });
