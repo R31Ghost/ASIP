@@ -728,6 +728,54 @@
         padding: 6px 8px;
       }
     }
+
+    .check {
+      touch-action: manipulation;
+    }
+    .check input:indeterminate {
+      border-color: var(--ink);
+      background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+      box-shadow: inset 0 0 0 3px var(--surface);
+    }
+    .moving article,
+    .moving .heading {
+      grid-template-columns: 38px minmax(0, 1fr) 92px;
+    }
+    .moving .heading small:last-child:not(button small) {
+      display: none;
+    }
+    .moving article .moves {
+      display: flex;
+    }
+    .moves button {
+      width: 44px;
+      font-size: 19px;
+      padding: 4px;
+      touch-action: manipulation;
+    }
+    #orderbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #orderbar button {
+      flex: none;
+    }
+    #arrange[aria-pressed="true"] {
+      color: var(--ink);
+      background: #ff783915;
+    }
+    @media (max-width: 440px) {
+      .tools {
+        gap: 3px;
+      }
+      .filters button,
+      .tools > button {
+        padding: 6px 7px;
+        font-size: 13px;
+      }
+    }
   </style>
 
   <header>
@@ -803,7 +851,14 @@
         ><button id="doneOnly">Done</button>
       </div>
       <button id="focus" title="Show only Today and Overdue">Focus</button>
+      <button id="arrange" aria-pressed="false">Order</button>
       <button class="primary push" id="newTask">+ Task</button>
+    </div>
+    <div id="orderbar" hidden>
+      <small
+        >Move tasks within each section. Save to keep this order on your
+        device.</small
+      ><button id="resetOrder">Reset day</button>
     </div>
     <div id="details"></div>
     <main></main>
@@ -841,6 +896,68 @@
       field = (x, k) => Object.prototype.hasOwnProperty.call(x, k);
     let seed = [];
     const expanded = new Map();
+    let ordering = false,
+      orders = new Map();
+    const original = (t) =>
+      t.checked ? "done" : t.status === "/" ? "in_progress" : "open";
+    const nextState = {
+      open: "in_progress",
+      in_progress: "done",
+      done: "open",
+    };
+    const statusName = {
+      open: "Open",
+      in_progress: "In progress",
+      done: "Done",
+    };
+    const fingerprint = () => JSON.stringify([draft, [...orders]]);
+    function moveTargets(items, i) {
+      const level = items[i].level;
+      let up = i - 1,
+        end = i + 1;
+      while (up >= 0 && items[up].level > level) up--;
+      while (end < items.length && items[end].level > level) end++;
+      if (items[up]?.level !== level) up = -1;
+      let down = -1;
+      if (items[end]?.level === level) {
+        down = end + 1;
+        while (down < items.length && items[down].level > level) down++;
+      }
+      return [up, end, down];
+    }
+    function arrows(row, items, i, groupKey) {
+      const [up, end, down] = moveTargets(items, i);
+      const wrap = el(row, "div", null, "moves");
+      for (const [at, label, icon] of [
+        [up, "up", "↑"],
+        [down, "down", "↓"],
+      ]) {
+        const b = btn(wrap, icon, () => {
+          const ids = items.map((t) => t.id0);
+          const chunk = ids.splice(i, end - i);
+          ids.splice(at < i ? at : at - chunk.length, 0, ...chunk);
+          orders.set(groupKey, ids);
+          render();
+          const moved = [...main.querySelectorAll("article")].find(
+            (x) => x.dataset.key === items[i].id0,
+          );
+          moved?.scrollIntoView({ block: "nearest" });
+          moved?.querySelector(".name").focus({ preventScroll: true });
+        });
+        b.disabled = at < 0;
+        b.setAttribute("aria-label", "Move " + items[i].task + " " + label);
+      }
+    }
+    $("#arrange").onclick = () => {
+      ordering = !ordering;
+      if (ordering) filter = 0;
+      render();
+    };
+    $("#resetOrder").onclick = () => {
+      for (const k of orders.keys())
+        if (JSON.parse(k)[0] === day) orders.delete(k);
+      render();
+    };
     const key = (t) => t.local;
     function hint(s) {
       $("#hint").textContent = s;
@@ -860,9 +977,13 @@
       let old = {},
         v = { ...draft[id], ...patch },
         t = seed.flatMap((s) => s.tasks).find((x) => x.local === id);
-      if (v.done === t.checked) delete v.done;
+      if (field(v, "status")) {
+        delete v.done;
+        if (v.status === original(t)) delete v.status;
+      }
       if (v.due === (field(old, "due") ? old.due : t.due_date || ""))
         delete v.due;
+      if (!v.drop) delete v.drop;
       if (v.planned === (t.planned_date || "")) delete v.planned;
       for (let k of ["note", "instruction", "tagHints"])
         if (!v[k]?.trim()) delete v[k];
@@ -1009,13 +1130,38 @@
       const tag = tagField(draft[id]);
       const extra = extras(draft[id] || {});
       block("Details", tag.parentElement, dlg.lastElementChild);
+      let drop = !!draft[id]?.drop;
+      const warning = el(dlg, "p");
+      function dropState() {
+        dropButton.textContent = drop
+          ? "Undo drop"
+          : t.recurring
+            ? "Drop series"
+            : "Drop";
+        warning.hidden = !drop;
+        warning.textContent =
+          (t.recurring ? "Ends the whole series. " : "Keeps the record. ") +
+          "Related tasks may return to processing.";
+        dropButton.setAttribute("aria-pressed", String(drop));
+      }
       let bar = el(dlg, "div", null, "bar");
+      const dropButton = btn(
+        bar,
+        "Drop",
+        () => {
+          drop = !drop;
+          dropState();
+        },
+        "late",
+      );
+      dropState();
       btn(bar, "Cancel", () => dlg.close());
       btn(
         bar,
         "Apply",
         () => {
           edit(id, {
+            drop,
             due: d.value,
             planned: planned.value,
             instruction: extra().instruction,
@@ -1192,19 +1338,32 @@
     }
     function render() {
       $("#deviceStatus").textContent =
-        lastSaved === JSON.stringify(draft) ? "Saved" : "Unsaved";
-      $("#deviceStatus").classList.toggle(
-        "dirty",
-        lastSaved !== JSON.stringify(draft),
-      );
-      $("#saveDevice").hidden = lastSaved === JSON.stringify(draft);
+        lastSaved === fingerprint() ? "Saved" : "Unsaved";
+      $("#deviceStatus").classList.toggle("dirty", lastSaved !== fingerprint());
+      $("#saveDevice").hidden = lastSaved === fingerprint();
+      main.classList.toggle("moving", ordering);
+      $("#orderbar").hidden = !ordering;
+      $("#arrange").setAttribute("aria-pressed", String(ordering));
+      $("#arrange").textContent = ordering ? "Finish" : "Order";
+      $(".filters").hidden = ordering;
       const snap = seed[day],
         tasks = snap.tasks.map((t) => {
           let id = key(t, day),
-            v = { done: t.checked, ...draft[id] },
+            v = draft[id] || {},
+            status =
+              v.status ??
+              (field(v, "done") ? (v.done ? "done" : "open") : original(t)),
             due = field(v, "due") ? v.due : t.due_date || "";
-          return { ...t, id0: id, due, done: !!v.done };
+          return {
+            ...t,
+            id0: id,
+            due,
+            phase: status,
+            dropped: !!v.drop,
+            done: !v.drop && status === "done",
+          };
         });
+      const dropped = tasks.filter((t) => t.dropped).length;
       const done = tasks.filter((t) => t.done).length;
       $("#work h1").textContent = format(snap.today, {
         weekday: "long",
@@ -1212,7 +1371,15 @@
         day: "numeric",
       });
       $("#stats").textContent =
-        tasks.length - done + " open  ·  " + done + " complete";
+        tasks.length -
+        done -
+        dropped +
+        " remaining · " +
+        tasks.filter((t) => !t.dropped && t.phase === "in_progress").length +
+        " in progress · " +
+        done +
+        " done" +
+        (dropped ? " · " + dropped + " dropped" : "");
       const summary = $("#summary");
       summary.replaceChildren();
       const counts = snap.md.match(/^Not shown in this view:\s*([^\r\n.]+)/im);
@@ -1247,9 +1414,13 @@
       $("#submit").textContent = "Review";
       let groups = new Map();
       for (let t of tasks) {
-        if ((filter === 1 && t.done) || (filter === 2 && !t.done)) continue;
+        if (
+          (filter === 1 && (t.done || t.dropped)) ||
+          (filter === 2 && !t.done)
+        )
+          continue;
         let g = t.g;
-        if (t.done && (!draft[t.id0] || filter === 2)) g = "Completed";
+
         if (!groups.has(g)) groups.set(g, []);
         groups.get(g).push(t);
       }
@@ -1258,9 +1429,18 @@
         let head = el(main, "div", null, "heading");
         const heading = el(head, "h2");
         const groupKey = JSON.stringify([day, g]);
+        const positions = new Map(
+          (orders.get(groupKey) || []).map((k, i) => [k, i]),
+        );
+        if (positions.size)
+          items.sort(
+            (a, b) =>
+              (positions.get(a.id0) ?? Infinity) -
+              (positions.get(b.id0) ?? Infinity),
+          );
         const button = btn(heading, g, () => show(list.hidden));
         el(button, "small", items.length);
-        const due = el(head, "small", "Due");
+        const due = el(head, "small", ordering ? "Move" : "Due");
         const tags = el(head, "small", "Tags");
         const list = el(main, "div", null, "group");
         list.id = "group-" + main.childElementCount;
@@ -1270,8 +1450,11 @@
           button.setAttribute("aria-expanded", String(open));
           list.hidden = due.hidden = tags.hidden = !open;
         }
-        show(expanded.get(groupKey) ?? /^(today|overdue)$/i.test(g.trim()));
-        for (let t of items) {
+        if (filter === 2) {
+          button.setAttribute("aria-expanded", "true");
+        } else
+          show(expanded.get(groupKey) ?? /^(today|overdue)$/i.test(g.trim()));
+        for (let [index, t] of items.entries()) {
           let id = t.id0,
             a = el(
               list,
@@ -1282,15 +1465,34 @@
             box = el(el(a, "label", null, "check"), "input");
           box.type = "checkbox";
           box.checked = t.done;
-          box.setAttribute("aria-label", "Complete " + t.task);
-          box.onchange = () => edit(id, { done: box.checked });
+          a.dataset.key = id;
+          box.disabled = t.dropped;
+          box.indeterminate = !t.dropped && t.phase === "in_progress";
+          box.title =
+            statusName[t.phase] + " → " + statusName[nextState[t.phase]];
+          if (t.dropped) box.title = "Dropped";
+          box.setAttribute("aria-label", t.task + " · " + box.title);
+          box.onchange = () => {
+            edit(id, { status: nextState[t.phase] });
+            const current = [...main.querySelectorAll("article")].find(
+              (x) => x.dataset.key === id,
+            );
+            current?.querySelector("input").focus({ preventScroll: true });
+          };
           let name = btn(a, t.task, () => panel(t, id, t.due), "name");
+          if (t.dropped) el(name, "small", " · Dropped", "late");
+          else if (t.phase === "in_progress")
+            el(name, "small", " · In progress").style.color = "var(--ink)";
           if (t.recurring || draft[id])
             el(
               name,
               "small",
               (t.recurring ? " ↻" : "") + (draft[id] ? " •" : ""),
             ).style.color = "var(--ink)";
+          if (ordering) {
+            arrows(a, items, index, groupKey);
+            continue;
+          }
           let d = btn(
             a,
             t.due ? format(t.due, { month: "short", day: "numeric" }) : "＋",
@@ -1409,6 +1611,7 @@
             due_date: due,
             g,
             sub: !!m[1],
+            level: m[1].replace(/\t/g, "    ").length,
             checked: /x/i.test(m[2]),
             status: m[2],
             id: a?.id,
@@ -1439,7 +1642,7 @@
         $("#error").textContent = "Saving list…";
         try {
           await record("put", snapshot());
-          lastSaved = JSON.stringify(draft);
+          lastSaved = fingerprint();
           $("#erase").hidden = false;
         } catch {
           hint("Storage unavailable. This list will not survive refresh.");
@@ -1555,7 +1758,18 @@
             };
         let lines = [t.task];
         if (!t.id) lines.push("Manual match required");
-        if (field(v, "done")) {
+        if (v.drop) {
+          edit.status = "dropped";
+          if (t.recurring) {
+            delete edit.occurrence;
+            edit.scope = "series";
+          }
+          lines.push(t.recurring ? "Drop entire series" : "Drop task");
+          lines.push("Check related tasks before applying. Keep the record.");
+        } else if (v.status) {
+          edit.status = v.status;
+          lines.push(statusName[original(t)] + " → " + statusName[v.status]);
+        } else if (field(v, "done")) {
           edit.complete = v.done;
           lines.push(v.done ? "Complete" : "Reopen");
         }
@@ -1693,11 +1907,12 @@
         day,
         filter,
         expanded: [...expanded],
+        orders: [...orders],
       };
     }
     async function save() {
       const value = snapshot();
-      const saved = JSON.stringify(draft);
+      const saved = fingerprint();
       $("#saveDevice").disabled = true;
       try {
         await record("put", value);
@@ -1758,10 +1973,11 @@
         parse(state.text);
         historyEdits = [];
         draft = state.draft;
+        orders = new Map(state.orders || []);
         day = state.day;
         filter = state.filter;
         for (const [id, on] of state.expanded) expanded.set(id, on);
-        lastSaved = JSON.stringify(draft);
+        lastSaved = fingerprint();
         load(state.text, true);
         $("#erase").hidden = false;
         hint("Restored last save · Dry run on");
