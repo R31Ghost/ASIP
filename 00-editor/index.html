@@ -9,173 +9,291 @@
   /><link
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' stroke='%23a5b4fc' stroke-width='2' fill='%23111113'/%3E%3Cpath d='M2 12a10 10 0 0 0 20 0Z' fill='%23a5b4fc'/%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' stroke='%23ff874b' stroke-width='2' fill='%23111113'/%3E%3Cpath d='M2 12a10 10 0 0 0 20 0Z' fill='%23ff874b'/%3E%3C/svg%3E"
   /><title>Akasha · Markdown editor</title>
   <style>
     * {
       box-sizing: border-box;
     }
+    :root {
+      color-scheme: dark;
+      --ink: #ff874b;
+      --dim: #abaeaf;
+      --line: #303133;
+      --surface: #1b1c1e;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
     body {
       margin: auto;
-      max-width: 910px;
-      padding: 0 28px 140px;
-      background: #111113;
-      color: #f4f4f5;
-      color-scheme: dark;
+      padding: 0 28px 122px;
+      max-width: 870px;
+      background: #101112;
+      color: #f3f2ef;
       font:
-        16px/1.5 -apple-system,
+        16px/1.45 -apple-system,
         BlinkMacSystemFont,
-        Inter,
+        "Segoe UI",
         system-ui,
         sans-serif;
-      --ink: #a5b4fc;
-      --dim: #a1a1aa;
-      --line: #29292e;
-    }
-    header,
-    nav,
-    footer,
-    section,
-    .bar,
-    .tools {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    header {
-      height: 78px;
-      border-bottom: 1px solid var(--line);
-      font-weight: 660;
-      letter-spacing: -0.6px;
-      font-size: 19px;
-    }
-    header svg {
-      color: var(--ink);
-    }
-    small,
-    p,
-    .muted {
-      font-size: 13px;
-      color: var(--dim);
-      font-weight: 400;
-      letter-spacing: 0;
-    }
-    header small,
-    section nav,
-    .push {
-      margin-left: auto;
     }
     button,
     input,
     textarea {
-      color: inherit;
-      background: none;
-      border: none;
       font: inherit;
-      cursor: pointer;
+      color: inherit;
+      accent-color: var(--ink);
     }
     button {
-      border-radius: 9px;
+      border: none;
+      background: none;
+      border-radius: 8px;
       font-size: 14px;
-      padding: 10px 13px;
+      font-weight: 520;
       min-height: 40px;
+      padding: 8px 13px;
+      cursor: pointer;
     }
     button:hover,
-    article:hover {
-      background: #202025;
+    .option:hover {
+      background: #ffffff10;
     }
-    button:focus-visible,
-    input:focus-visible,
-    textarea:focus-visible {
+    button:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+    :focus-visible {
       outline: 2px solid var(--ink);
+      outline-offset: 2px;
     }
-    section {
-      margin: 38px 0 22px;
+    [hidden] {
+      display: none !important;
+    }
+    small,
+    p,
+    label {
+      color: var(--dim);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    p {
+      line-height: 1.55;
+    }
+    small {
+      font-variant-numeric: tabular-nums;
+    }
+    h1,
+    h2 {
+      margin: 0;
+      overflow-wrap: anywhere;
     }
     h1 {
-      font-size: clamp(30px, 5vw, 42px);
-      font-weight: 520;
-      letter-spacing: -1.8px;
-      line-height: 1.15;
-      margin: 0 0 6px;
-    }
-    nav {
-      padding: 4px;
-      background: #18181b;
-      border-radius: 13px;
-      gap: 0;
-      border: 1px solid var(--line);
-    }
-    nav button {
-      color: var(--dim);
-      padding: 8px 17px;
-    }
-    nav .on {
-      background: #303038;
-      color: white;
-      box-shadow: 0 2px 5px #0004;
-    }
-    .tools {
-      margin-bottom: 0;
-      color: var(--dim);
-    }
-    .tools button {
-      padding: 6px 9px;
-    }
-    .tools .on {
-      color: var(--ink);
-      background: #818cf815;
-    }
-    #track {
-      height: 3px;
-      border-radius: 4px;
-      background: #292930;
-      margin: 0 0 16px;
-    }
-    #fill {
-      width: 0;
-      background: var(--ink);
-      height: 100%;
-      transition: width 0.2s;
+      font:
+        normal clamp(32px, 5vw, 42px) / 1.16 Georgia,
+        serif;
+      letter-spacing: -1px;
     }
     h2 {
-      font-size: 14px;
-      margin: 26px 0 8px;
-      font-weight: 550;
-      letter-spacing: 0.1px;
-      color: #d4d4d8;
+      font-size: 18px;
+      line-height: 1.3;
+      letter-spacing: -0.25px;
     }
-    h2 small {
-      padding-left: 8px;
+    header,
+    nav,
+    section,
+    .tools,
+    .bar,
+    footer,
+    .filters,
+    .switches label,
+    .saveTools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    article,
-    .heading {
+    header {
+      height: 72px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 720;
+      letter-spacing: 2px;
+      font-size: 15px;
+    }
+    header svg {
+      color: var(--ink);
+    }
+    header small,
+    .push,
+    .saveTools,
+    section nav {
+      margin-left: auto;
+    }
+    header button {
+      font-size: 13px;
+    }
+    #saveDevice,
+    .bar button,
+    .option {
+      background: #303134;
+    }
+    header .saveTools {
+      gap: 5px;
+    }
+    #deviceStatus {
+      margin: 0 7px;
+      color: var(--dim);
+    }
+    #deviceStatus.dirty,
+    .notes,
+    #clear,
+    #erase,
+    .late {
+      color: #ff9c76;
+    }
+    .primary,
+    .bar .primary {
+      background: #ff7839;
+      color: #180e07;
+      font-weight: 680;
+    }
+    .primary:hover,
+    .bar .primary:hover {
+      background: #ff945a;
+    }
+    section {
+      margin: 30px 0 20px;
+      justify-content: space-between;
+    }
+    #stats {
+      display: block;
+      margin-top: 6px;
+    }
+    nav,
+    .filters {
+      background: #1b1c1e;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 1px;
+    }
+    nav button,
+    .filters button {
+      min-height: 34px;
+      padding: 6px 14px;
+      color: #b9babd;
+      font-size: 13px;
+    }
+    .on {
+      background: #393a3d;
+      color: white !important;
+      box-shadow: 0 1px 4px #0003;
+    }
+    #track {
+      height: 4px;
+      background: #343537;
+      mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px);
+    }
+    #fill {
+      height: 100%;
+      background: var(--ink);
+    }
+    .tools {
+      margin: 18px 0 12px;
+    }
+    #focus {
+      color: #cdced1;
+    }
+    #summary {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--dim);
+      margin: 12px 0;
+    }
+    #summary:empty,
+    #details:empty {
+      display: none;
+    }
+    #summary strong {
+      color: #dedede;
+      font-weight: 500;
+    }
+    #details {
+      padding: 16px;
+      border: 1px solid #784931;
+      border-radius: 12px;
+      margin: 14px 0;
+    }
+    #details button {
+      width: 100%;
+    }
+    .heading,
+    article {
       display: grid;
       align-items: center;
-      grid-template-columns: 44px minmax(0, 1fr) 100px 110px;
-      gap: 4px;
-      padding-right: 8px;
+      grid-template-columns: 48px minmax(0, 1fr) 100px 112px;
+      gap: 5px;
+      padding-right: 10px;
+    }
+    .heading {
+      margin-top: 4px;
+      border-top: 1px solid var(--line);
+    }
+    .heading:first-child,
+    .group:not([hidden]) + .heading {
+      border: none;
     }
     .heading h2 {
       grid-column: 1/3;
     }
+    .heading h2 button {
+      font-size: 15px;
+      font-weight: 620;
+      width: 100%;
+      text-align: left;
+      min-height: 50px;
+      padding-left: 8px;
+    }
+    .heading button:before {
+      content: "";
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border: solid #999;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(-45deg);
+      margin: 0 14px 2px 3px;
+    }
+    .heading button[aria-expanded="true"]:before {
+      transform: rotate(45deg);
+      border-color: var(--ink);
+    }
+    .heading button small {
+      padding-left: 10px;
+    }
+    .heading > small,
+    .kicker,
+    .groupTitle {
+      font: 11px/1.4 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #aaa;
+    }
     .heading > small {
       text-align: center;
-      align-self: end;
-      padding-bottom: 9px;
-    }
-    article {
-      min-height: 60px;
-      border-bottom: 1px solid var(--line);
     }
     .group {
-      overflow: hidden;
-      background: #18181b;
-      border-radius: 14px;
-      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid #2b2c2e;
+      margin-bottom: 12px;
     }
-    article:last-child {
-      border: 0;
+    article {
+      min-height: 59px;
+    }
+    article + article {
+      border-top: 1px solid var(--line);
+    }
+    article:hover {
+      background: #ffffff03;
     }
     .check {
       display: grid;
@@ -183,464 +301,431 @@
       height: 100%;
       cursor: pointer;
     }
-    input[type="checkbox"] {
-      accent-color: #a5b4fc;
-      width: 19px;
-      height: 19px;
-      cursor: pointer;
-    }
     .check input {
       appearance: none;
       border-radius: 50%;
-      border: 1.5px solid #787883;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      border: 1.5px solid #85868a;
     }
     .check input:checked {
-      background: #a5b4fc;
-      border-color: #a5b4fc;
+      background: var(--ink);
+      border-color: var(--ink);
     }
     .check input:checked:after {
-      content: "✓";
       display: block;
       text-align: center;
-      color: #111113;
-      font: bold 13px/17px system-ui;
-    }
-    .name {
-      font-size: 15px;
-      line-height: 1.45;
-      text-align: left;
-      padding: 12px 4px;
-      overflow-wrap: anywhere;
+      content: "✓";
+      color: #160d06;
+      font: bold 14px/18px system-ui;
     }
     .done .name {
       text-decoration: line-through;
       color: var(--dim);
     }
     .sub .name {
-      padding-left: 18px;
-      border-left: 1px solid #3f3f46;
+      padding-left: 14px;
+      border-left: 1px solid #555;
+    }
+    .name {
+      text-align: left;
+      font-size: 15px;
+      font-weight: 450;
+      overflow-wrap: anywhere;
+      padding: 12px 3px;
+      white-space: pre-wrap;
     }
     .due {
       font-size: 13px;
-      color: #c7c7d0;
-      padding: 5px;
       font-variant-numeric: tabular-nums;
-    }
-    .late {
-      color: #fda4af;
+      padding: 5px;
     }
     .tags {
       display: flex;
-      justify-content: flex-end;
       flex-wrap: wrap;
       gap: 3px;
+      justify-content: flex-end;
+      padding: 6px 0;
     }
     .tag {
-      padding: 3px 6px;
       font-size: 12px;
-      min-height: 28px;
+      min-height: 30px;
+      padding: 4px 7px;
+      border-radius: 6px;
       overflow-wrap: anywhere;
       max-width: 100%;
-      border-radius: 6px;
     }
     footer {
       position: fixed;
-      bottom: 18px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      background: #242429;
-      border: 1px solid #414149;
-      padding: 9px 11px 9px 17px;
-      width: min(94%, 620px);
-      border-radius: 17px;
-      box-shadow: 0 10px 50px #000b;
-      z-index: 2;
+      background: #242527;
+      width: min(94%, 560px);
+      padding: 10px 12px;
+      box-shadow: 0 8px 44px #000b;
+      border: 1px solid #404144;
+      border-radius: 15px;
     }
     footer label {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 14px;
+      gap: 6px;
+      color: white;
+      cursor: pointer;
     }
-    .primary,
-    .primary:hover {
-      background: #a5b4fc;
-      color: #101023;
-      font-weight: 620;
-    }
-    .primary:hover {
-      filter: brightness(1.1);
-    }
-    [hidden] {
-      display: none !important;
-    }
-    dialog {
-      color: inherit;
-      background: #1b1b20;
-      border: 1px solid #383840;
-      border-radius: 20px;
-      width: min(94vw, 540px);
-      max-height: 88dvh;
-      padding: 22px;
-    }
-    dialog::backdrop {
-      background: #050509bb;
-      backdrop-filter: blur(4px);
-    }
-    dialog h2 {
-      margin: 0;
-      font-size: 19px;
-      overflow-wrap: anywhere;
-    }
-    dialog label {
-      display: block;
-      margin: 15px 0 5px;
-      font-size: 14px;
-      color: #d4d4d8;
-    }
-    textarea,
-    input[type="date"] {
-      background: #111113;
-      border: 1px solid #484853;
-      display: block;
-      border-radius: 10px;
-      padding: 10px;
-      width: 100%;
-      margin-top: 6px;
-      cursor: text;
-    }
-    textarea {
-      resize: vertical;
-    }
-    input[type="date"] {
-      color-scheme: dark;
-    }
-    pre {
-      font: 14px/1.6 system-ui;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      padding: 14px;
-      background: #18181b;
-      border-radius: 12px;
-    }
-    .bar {
-      margin-top: 18px;
+    footer input {
+      width: 18px;
+      height: 18px;
     }
     #hint {
       position: fixed;
-      bottom: 100px;
+      bottom: 104px;
       left: 50%;
       transform: translateX(-50%);
-      background: #e0e7ff;
-      color: #111113;
-      border-radius: 10px;
-      padding: 10px 18px;
+      padding: 10px 14px;
+      background: #e6e4df;
+      color: #181818;
+      border-radius: 9px;
+      font-size: 14px;
       max-width: 90%;
       overflow-wrap: anywhere;
-      z-index: 3;
     }
     #hint:empty {
       display: none;
     }
-    #banner {
+    #load {
+      max-width: 590px;
+      margin: 10vh auto;
+    }
+    #load h1 {
+      margin: 9px 0 20px;
+    }
+    #load textarea {
+      height: clamp(150px, 26vh, 300px);
+      padding: 18px;
+      font: 14px/1.7 var(--mono);
+      background: #191a1c;
+      border-radius: 12px;
+      resize: vertical;
+    }
+    #load .kicker,
+    .groupTitle {
       color: var(--ink);
+    }
+    #load p {
+      max-width: 66ch;
+    }
+    #error {
+      color: #ffad83;
+    }
+    .bar {
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    dialog {
+      width: min(94vw, 514px);
+      max-height: 96dvh;
+      border: 1px solid #3d3e40;
+      background: #191a1c;
+      color: inherit;
+      padding: 20px;
+      border-radius: 18px;
+      box-shadow: 0 18px 90px #0009;
+    }
+    dialog::backdrop {
+      background: #08090acc;
+      backdrop-filter: blur(5px);
+    }
+    dialog .bar:first-child {
+      margin: 0 0 12px;
+      flex-wrap: nowrap;
+    }
+    dialog .bar:first-child button {
+      background: none;
+      color: #bbb;
+      font-size: 16px;
+    }
+    dialog h2 {
+      font-size: 21px;
+      letter-spacing: -0.6px;
+    }
+    dialog label {
+      display: block;
+      min-width: 0;
+      color: #c6c7c8;
+    }
+    dialog .bar:last-child {
+      border-top: 1px solid #393a3c;
+      padding-top: 14px;
+    }
+    dialog .bar button {
+      min-width: 40px;
+    }
+    dialog p {
+      overflow-wrap: anywhere;
+    }
+    dialog textarea,
+    textarea,
+    input[type="date"],
+    input[type="text"],
+    .choice {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      margin-top: 5px;
+      font: 16px/1.35 system-ui;
+      background: #101112;
+      color: inherit;
+      border: 1px solid #383a3e;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    input[type="date"],
+    .choice {
+      font-size: 14px;
+      height: 42px;
+    }
+    .choice {
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .choice:after,
+    .notes:after {
+      content: "›";
+      color: var(--dim);
+      margin-left: 8px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .pair > div {
+      min-width: 0;
+    }
+    .block {
+      border-top: 1px solid #363739;
+      margin-top: 13px;
+      padding-top: 12px;
+    }
+    .block > * + * {
+      margin-top: 9px;
+    }
+    .switches label {
+      display: flex;
+      justify-content: space-between;
+      cursor: pointer;
+      min-height: 36px;
       font-size: 14px;
     }
-    #details {
-      scroll-margin: 18px;
+    input[role="switch"] {
+      appearance: none;
+      width: 37px;
+      height: 22px;
+      flex: none;
+      border-radius: 14px;
+      background: #53555a;
+      padding: 3px;
+      margin: 0;
+      cursor: pointer;
+    }
+    input[role="switch"]:before {
+      display: block;
+      content: "";
+      width: 16px;
+      height: 16px;
+      background: white;
+      border-radius: 50%;
+    }
+    input[role="switch"]:checked {
+      background: #e06a2a;
+    }
+    input[role="switch"]:checked:before {
+      margin-left: auto;
+    }
+    .quick p {
+      font-size: 13px;
+      margin: 4px 0;
+      line-height: 1.35;
+    }
+    .quick .notes {
+      padding: 5px 0;
+      min-height: 36px;
+      text-align: left;
+    }
+    .extra textarea {
+      height: min(17dvh, 136px);
+      resize: none;
+      margin-bottom: 16px;
+    }
+    .option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 5px 0;
+    }
+    .option[aria-pressed="true"] {
+      color: var(--ink);
+    }
+    pre,
+    .reviewCard {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 14px/1.5 system-ui;
+      background: #111214;
+      padding: 14px;
+      border-radius: 10px;
+    }
+    .reviewCard {
+      margin-bottom: 8px;
+      color: #bfc1c4;
+    }
+    .reviewCard strong {
+      display: block;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    details summary {
+      font-size: 13px;
+      color: var(--dim);
+      cursor: pointer;
+      padding: 8px 0;
+    }
+    #storage {
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    #storage .bar {
+      margin: 0;
+    }
+    #storage button {
+      font-size: 13px;
+    }
+    #storage[open] {
+      margin-bottom: 18px;
     }
     @media (max-width: 640px) {
       body {
-        padding: 0 13px 130px;
+        padding: 0 15px 120px;
       }
       header {
-        height: 59px;
+        height: 60px;
+        gap: 5px;
+      }
+      header button {
+        padding: 8px;
+      }
+      header small {
+        font-size: 12px;
       }
       section {
-        display: block;
-        margin: 24px 0 15px;
+        margin: 22px 0 14px;
+        gap: 10px;
+        flex-wrap: wrap;
       }
-      nav {
-        margin-top: 17px;
+      section nav {
+        margin: 0;
       }
-      nav button {
-        flex: 1;
+      nav button,
+      .filters button {
+        padding: 5px 10px;
       }
       article,
       .heading {
-        grid-template-columns: 35px minmax(0, 1fr) 62px 36px;
-        gap: 2px;
-        padding-right: 5px;
+        grid-template-columns: 36px minmax(0, 1fr) 62px 40px;
+        gap: 3px;
+        padding-right: 6px;
+      }
+      .heading > small {
+        font-size: 10px;
+      }
+      .tag {
+        min-width: 33px;
       }
       .name {
         font-size: 14px;
       }
-      .due {
-        font-size: 12px;
-        padding: 0;
-      }
-      .tag {
-        min-width: 31px;
-      }
-      .tags {
-        padding-block: 4px;
-      }
       .tools {
-        gap: 1px;
+        gap: 5px;
+        flex-wrap: wrap;
       }
-      .tools button,
-      footer button {
+      .tools > button {
         font-size: 13px;
-        padding: 6px;
+        padding: 7px 10px;
       }
       footer {
         gap: 4px;
         padding: 8px;
       }
-      footer label,
-      footer small {
-        font-size: 12px;
-      }
-      .sub .name {
-        padding-left: 6px;
-      }
-      header small {
-        font-size: 12px;
-      }
-    }
-    #load {
-      max-width: 630px;
-      margin: 8vh auto;
-    }
-    #load textarea {
-      height: 30vh;
-      min-height: 180px;
-    }
-    .bar {
-      flex-wrap: wrap;
-    }
-    #error {
-      color: #fda4af;
-    }
-    #clear {
-      color: var(--ink);
-    }
-    .bar button {
-      background: #30303b;
-    }
-    .bar .primary {
-      background: #a5b4fc;
-    }
-    .name {
-      white-space: pre-wrap;
-    }
-    dialog h2 {
-      display: block;
-    }
-    #status {
-      color: var(--ink);
-    }
-
-    header {
-      letter-spacing: 2px;
-      font-size: 16px;
-    }
-    h1 {
-      font:
-        normal clamp(32px, 5vw, 42px) / 1.2 Georgia,
-        serif;
-      letter-spacing: -0.6px;
-    }
-    .heading h2 {
-      margin: 0;
-    }
-    .heading {
-      margin: 5px 0 0;
-    }
-    .heading > small {
-      align-self: center;
-      padding: 0;
-    }
-    .heading button {
-      width: 100%;
-      text-align: left;
-      min-height: 46px;
-      padding: 6px 0;
-      font-weight: 550;
-    }
-    .heading button::before {
-      content: "";
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border: solid var(--dim);
-      border-width: 0 1.5px 1.5px 0;
-      transform: rotate(-45deg);
-      margin: 0 14px 2px 8px;
-    }
-    .heading button[aria-expanded="true"]::before {
-      transform: rotate(45deg);
-    }
-    #summary {
-      color: #c6c6d2;
-      font-size: 13px;
-      line-height: 1.7;
-      margin: 12px 0 20px;
-    }
-    #summary strong {
-      color: var(--ink);
-      font-weight: 500;
-    }
-    #summary:empty {
-      display: none;
-    }
-    .bar:has(#saveDevice) {
-      margin-bottom: 16px;
-    }
-    .tools {
-      flex-wrap: wrap;
-    }
-    dialog select,
-    dialog input[type="text"] {
-      width: 100%;
-      display: block;
-      background: #111113;
-      color: inherit;
-      padding: 10px;
-      border: 1px solid #484853;
-      border-radius: 9px;
-      font: inherit;
-    }
-    #details button {
-      display: block;
-      width: 100%;
-    }
-    button:disabled {
-      opacity: 0.5;
-    }
-
-    dialog.quick,
-    dialog.extra {
-      padding: 16px;
-      max-height: 96dvh;
-    }
-    .quick .bar,
-    .extra .bar {
-      margin: 0;
-      gap: 6px;
-    }
-    .quick .bar button,
-    .extra button {
-      padding: 7px 10px;
-    }
-    .quick label,
-    .quick p,
-    .extra label {
-      margin: 0;
-    }
-    .quick p {
-      font-size: 13px;
-      line-height: 1.35;
-    }
-    .quick .pair {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .quick > * + *,
-    .extra > * + * {
-      margin-top: 10px !important;
-    }
-    .quick label {
-      min-width: 0;
-    }
-    .quick input[type="date"],
-    .quick input[type="text"],
-    .quick .choice {
-      width: 100%;
-      min-width: 0;
-      margin: 3px 0 0;
-      padding: 8px;
-      font: inherit;
-      height: 41px;
-    }
-    .quick .choice {
-      background: #111113;
-      border: 1px solid #484853;
-      text-align: left;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .quick .choice:after {
-      content: "›";
-      color: var(--ink);
-    }
-    .quick .switches label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 5px 0;
-      cursor: pointer;
-    }
-    .quick input[role="switch"] {
-      appearance: none;
-      flex: none;
-      width: 38px;
-      height: 23px;
-      border-radius: 16px;
-      background: #494952;
-      padding: 3px;
-      margin: 0;
-    }
-    .quick input[role="switch"]:before {
-      display: block;
-      content: "";
-      border-radius: 50%;
-      background: white;
-      width: 17px;
-      height: 17px;
-    }
-    .quick input[role="switch"]:checked {
-      background: #818cf8;
-    }
-    .quick input[role="switch"]:checked:before {
-      margin-left: auto;
-    }
-    .quick .notes {
-      color: var(--ink);
-      padding: 4px 0;
-      text-align: left;
-    }
-    .extra .option {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: #282832;
-    }
-    .extra .option[aria-pressed="true"] {
-      color: var(--ink);
-    }
-    .extra textarea {
-      height: min(17dvh, 130px);
-      resize: none;
-      font-size: 16px;
-    }
-    @media (max-width: 420px), (max-height: 600px) {
-      dialog.quick,
-      dialog.extra {
-        padding: 12px;
-      }
-      .quick > * + *,
-      .extra > * + * {
-        margin-top: 6px !important;
-      }
-      .quick .bar button {
-        padding: 5px 7px;
+      footer button {
+        padding: 6px 9px;
         font-size: 13px;
       }
-      .quick .pair {
-        gap: 7px;
+      #load {
+        margin: 6vh auto;
+      }
+      #load button {
+        padding: 8px 10px;
+      }
+      .bar {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 420px), (max-height: 720px) {
+      dialog {
+        padding: 12px 14px;
+      }
+      .block {
+        margin-top: 7px;
+        padding-top: 7px;
+      }
+      .block > * + * {
+        margin-top: 4px;
+      }
+      .pair {
+        gap: 9px;
+      }
+      dialog .bar:last-child {
+        margin-top: 6px;
+        padding-top: 8px;
+      }
+      dialog .bar:first-child {
+        margin-bottom: 5px;
+      }
+      dialog .bar button {
+        font-size: 13px;
+        padding: 7px 9px;
+      }
+      .quick p {
+        font-size: 12px;
+      }
+      .quick .notes {
+        font-size: 13px;
+      }
+    }
+    label.target {
+      color: var(--ink);
+    }
+    label.target input {
+      border-color: #b2542c;
+    }
+    .block .bar small {
+      min-width: 49px;
+      color: var(--ink);
+    }
+    .block .bar {
+      margin-top: 8px;
+    }
+    #storage .bar {
+      margin-top: 4px;
+    }
+    @media (max-width: 420px) {
+      .block .bar button {
+        padding: 6px 8px;
       }
     }
   </style>
@@ -656,15 +741,19 @@
         fill="none"
       />
       <path d="M2 12a10 10 0 0 0 20 0Z" fill="currentColor" /></svg
-    >AKASHA<small>Local editor</small><button id="clear" hidden>Clear</button>
+    >AKASHA
+    <small id="local">Local editor</small>
+    <div class="saveTools" hidden>
+      <small id="deviceStatus" role="status"></small>
+      <button id="saveDevice">Save</button>
+      <button id="options" aria-label="List options" aria-expanded="false">
+        •••
+      </button>
+    </div>
   </header>
   <div id="load">
-    <small>MARKDOWN &nbsp; / &nbsp; TASKS</small>
-    <h1>Load your list</h1>
-    <p>
-      Loading a list saves it automatically in this browser. Anyone using this
-      profile and other pages on this site can read it. Save again after edits.
-    </p>
+    <small class="kicker">Markdown checklist</small>
+    <h1>Open a list</h1>
     <textarea
       spellcheck="false"
       autocomplete="off"
@@ -673,20 +762,33 @@
       placeholder="## Today&#10;- [ ] Review the draft&#10;- [/] Plan the next release"
     ></textarea>
     <div class="bar">
-      <button id="file">Open file</button
-      ><input hidden type="file" accept=".md,.txt,.markdown" id="pick" /><button
-        id="sample"
-      >
-        Try sample</button
-      ><button id="start" class="primary push">Load tasks →</button>
+      <button id="file">Open file</button>
+      <input hidden type="file" accept=".md,.txt,.markdown" id="pick" />
+      <button id="sample">Sample</button>
+      <button id="start" class="primary push">Load</button>
     </div>
     <p id="error" role="alert"></p>
     <p>
-      For precise matching, use a list with task IDs and versions. Plain
-      checklists require manual matching. Nothing is sent automatically.
+      Lists save automatically in this browser. Other pages on this site and
+      anyone using this profile can read them.
     </p>
+    <details>
+      <summary>About imports</summary>
+      <p>
+        Lists with IDs and versions support matching. Plain checklists need
+        manual review. Save again after editing. Nothing is sent automatically.
+      </p>
+    </details>
   </div>
   <div id="work" hidden>
+    <aside id="storage" hidden>
+      <div class="bar">
+        <button id="source">Markdown</button
+        ><button id="erase" hidden>Delete copy</button
+        ><button id="clear" hidden>Clear list</button>
+      </div>
+      <p>Delete copy keeps this tab open. Clear list also closes the list.</p>
+    </aside>
     <section>
       <div>
         <h1></h1>
@@ -694,26 +796,18 @@
       </div>
       <nav></nav>
     </section>
-    <div class="bar">
-      <button class="primary" id="newTask">+ Task</button
-      ><button id="saveDevice">Save on device</button
-      ><button id="erase" hidden>Delete saved copy</button
-      ><small id="deviceStatus" role="status"></small>
-    </div>
     <div id="track"><div id="fill"></div></div>
     <div class="tools">
-      <button id="focus" title="Open only Today and Overdue">Focus</button
-      ><button id="all">All</button><button id="openOnly">Open</button
-      ><button id="doneOnly">Done</button
-      ><button class="push" id="source">Markdown</button>
+      <div class="filters" aria-label="Task filters">
+        <button id="all">All</button><button id="openOnly">Open</button
+        ><button id="doneOnly">Done</button>
+      </div>
+      <button id="focus" title="Show only Today and Overdue">Focus</button>
+      <button class="primary push" id="newTask">+ Task</button>
     </div>
-    <div id="summary"></div>
     <div id="details"></div>
     <main></main>
-    <p>
-      Save again after changes to keep them. Review and export to request
-      changes.
-    </p>
+    <div id="summary"></div>
     <footer hidden>
       <small id="count"></small><button id="undo">Undo</button
       ><label class="push"
@@ -828,15 +922,17 @@
 
       function refreshLabel() {
         more.textContent =
-          (notes || instructions ? "Edit" : "Add") + " note or instructions  ›";
+          notes || instructions
+            ? "Notes & instructions •"
+            : "Notes & instructions";
       }
       refreshLabel();
       return () => ({ notes, instruction: instructions });
     }
     function tagField(old) {
-      const x = el(el(dlg, "label", "Tags to add"), "input");
+      const x = el(el(dlg, "label", "Tag suggestions"), "input");
       x.type = "text";
-      x.placeholder = "Approximate names, comma separated";
+      x.placeholder = "Separate tags with commas";
       x.value = old?.tagHints || "";
       x.autocomplete = "off";
       x.spellcheck = false;
@@ -847,6 +943,11 @@
         .split(",")
         .map((x) => x.trim())
         .filter(Boolean);
+    }
+    function block(title, ...nodes) {
+      const wrap = el(dlg, "div", null, "block");
+      if (title) el(wrap, "div", title, "groupTitle");
+      wrap.append(...nodes);
     }
     function panel(t, id, date, focusDate) {
       modal(t.task);
@@ -868,20 +969,7 @@
         let d = el(el(dlg, "label", label), "input");
         d.type = "date";
         d.value = date;
-        let shortcuts = el(dlg, "div", null, "bar");
-        ["Today", "Tomorrow", "Clear"].forEach((s, i) =>
-          btn(
-            shortcuts,
-            s,
-            () =>
-              (d.value =
-                i === 2
-                  ? ""
-                  : new Date(Date.parse(seed[0].today) + i * 86400000)
-                      .toISOString()
-                      .slice(0, 10)),
-          ),
-        );
+
         return d;
       }
       const d = dateField("Due date", date);
@@ -889,13 +977,43 @@
         "Planned date",
         draft[id]?.planned ?? t.planned_date ?? "",
       );
+      pair(planned, d);
+      const dates = dlg.lastElementChild;
+      const shortcuts = el(dlg, "div", null, "bar");
+      let target = focusDate ? d : planned;
+      const selection = el(
+        shortcuts,
+        "small",
+        target === d ? "Due" : "Planned",
+      );
+      function pointTo(x) {
+        target = x;
+        selection.textContent = x === d ? "Due" : "Planned";
+        for (const input of [planned, d])
+          input.parentElement.classList.toggle("target", input === x);
+      }
+      pointTo(target);
+      for (const x of [d, planned]) x.onfocus = () => pointTo(x);
+      ["Today", "Tomorrow", "Clear"].forEach((label, i) =>
+        btn(shortcuts, label, () => {
+          target.value =
+            i === 2
+              ? ""
+              : new Date(Date.parse(seed[0].today) + i * 86400000)
+                  .toISOString()
+                  .slice(0, 10);
+          target.focus();
+        }),
+      );
+      block("Schedule", dates, shortcuts);
       const tag = tagField(draft[id]);
       const extra = extras(draft[id] || {});
+      block("Details", tag.parentElement, dlg.lastElementChild);
       let bar = el(dlg, "div", null, "bar");
       btn(bar, "Cancel", () => dlg.close());
       btn(
         bar,
-        "Save edits",
+        "Apply",
         () => {
           edit(id, {
             due: d.value,
@@ -924,12 +1042,12 @@
         !v.planned_date &&
         !v.due_date
       )
-        fields.push("planned date or due date");
+        fields.push("a date");
       return fields;
     }
     function addTask(id) {
       const old = draft[id]?.create || {};
-      modal(id ? "Edit new task" : "New task");
+      modal(id ? "Edit draft" : "New task");
       function field(label, type, prop) {
         const input = el(
           el(dlg, "label", label),
@@ -981,14 +1099,14 @@
       state.role = "status";
       state.style.color = "var(--ink)";
       const priority = menu("Priority", "priority", [
-        ["", "Choose later"],
+        ["", "Unset"],
         ["0", "0 · Emergency"],
         ["1", "1 · Time critical"],
         ["2", "2 · Routine"],
         ["3", "3 · Optional"],
       ]);
       const category = menu("Category", "category", [
-        ["", "Choose later"],
+        ["", "Unset"],
         ["work", "Work"],
         ["admin", "Admin"],
         ["social", "Social"],
@@ -996,17 +1114,24 @@
         ["long_term", "Long term"],
       ]);
       pair(priority, category);
+      const attributes = dlg.lastElementChild;
       const planned = field("Planned date", "date", "planned_date"),
         due = field("Due date", "date", "due_date");
       pair(planned, due);
+      const dates = dlg.lastElementChild;
       const passive = field("Passive", "checkbox", "passive");
       passive.checked = old.mode === "passive";
       const important = field("Important", "checkbox", "important");
       for (const x of [passive, important]) x.setAttribute("role", "switch");
       pair(passive, important, "switches");
+      const switches = dlg.lastElementChild;
       const help = el(dlg, "p");
       const tag = tagField(old);
       const extra = extras(old);
+      const notesButton = dlg.lastElementChild;
+      block("Classification", attributes, switches, help);
+      block("Schedule", dates);
+      block("", tag.parentElement, notesButton);
       function values() {
         return {
           task: title.value.trim(),
@@ -1033,7 +1158,7 @@
       btn(bar, "Cancel", () => dlg.close());
       const submit = btn(
         bar,
-        id ? "Update draft" : "Add to request",
+        id ? "Update" : "Add",
         () => change(values()),
         "primary push",
       );
@@ -1041,14 +1166,14 @@
         const v = values(),
           needs = missing(v);
         help.textContent = passive.checked
-          ? "Passive · Keep on your radar without actively pursuing it."
-          : "Active · You’re moving this task forward now.";
+          ? "Passive · Keep on your radar."
+          : "Active · Moving forward now.";
         submit.disabled = !v.task;
         state.textContent = !v.task
-          ? "Enter a task title."
+          ? "Enter a title to start."
           : needs.length
-            ? "To process · For Open, add " + needs.join(", ")
-            : "Open · Ready for database validation";
+            ? "To process · Needs " + needs.join(", ")
+            : "Open · Required fields complete";
       }
       for (const x of dlg.querySelectorAll("input,select,textarea"))
         x.oninput = update;
@@ -1059,7 +1184,7 @@
     function pending() {
       const rows = Object.entries(draft).filter(([, v]) => v.create);
       if (!rows.length) return;
-      el(details, "h2", "New tasks · Pending review");
+      el(details, "h2", "New tasks");
       for (const [id, { create: v }] of rows) {
         let row = btn(details, v.task, () => addTask(id), "name");
         el(row, "small", missing(v).length ? " · To process" : " · Open");
@@ -1067,9 +1192,12 @@
     }
     function render() {
       $("#deviceStatus").textContent =
-        lastSaved === JSON.stringify(draft)
-          ? "Saved on this device"
-          : "Unsaved in this tab";
+        lastSaved === JSON.stringify(draft) ? "Saved" : "Unsaved";
+      $("#deviceStatus").classList.toggle(
+        "dirty",
+        lastSaved !== JSON.stringify(draft),
+      );
+      $("#saveDevice").hidden = lastSaved === JSON.stringify(draft);
       const snap = seed[day],
         tasks = snap.tasks.map((t) => {
           let id = key(t, day),
@@ -1323,6 +1451,8 @@
       $("#load").hidden = true;
       $("#work").hidden = false;
       $("#clear").hidden = false;
+      $("#local").hidden = true;
+      $(".saveTools").hidden = false;
       dry.checked = true;
       $("nav").hidden = seed.length < 2;
       seed.forEach(
@@ -1357,13 +1487,17 @@
       load(
         "## Today\n- [ ] Pick up library books\n- [/] Sketch the garden\n## Waiting\n- [ ] Confirm delivery",
       );
+    $("#options").onclick = () => {
+      const menu = $("#storage");
+      menu.hidden = !menu.hidden;
+      $("#options").setAttribute("aria-expanded", String(!menu.hidden));
+    };
     $("#clear").onclick = () => {
-      modal("Clear the list and unsaved edits?");
-      btn(dlg, "Keep editing", () => dlg.close());
+      modal("Clear this list and its saved copy?");
+      btn(dlg, "Cancel", () => dlg.close());
       if (lastSaved === undefined)
         btn(dlg, "Clear tab", () => location.reload());
-      else
-        btn(dlg, "Clear and delete saved copy", () => remove(true), "primary");
+      else btn(dlg, "Clear all", () => remove(true), "primary");
     };
     $("#submit").onclick = () => {
       let edits = [],
@@ -1471,10 +1605,19 @@
       el(
         dlg,
         "p",
-        "Review before sharing. Send the request in chat. No changes are made here.",
+        dry.checked
+          ? "Preview only. Send in chat for validation."
+          : "Sending this request in chat authorizes changes.",
       );
-      for (const line of report) el(dlg, "pre", line);
-      const out = el(dlg, "textarea");
+      for (const line of report) {
+        const [name, ...rows] = line.split("\n");
+        const card = el(dlg, "div", null, "reviewCard");
+        el(card, "strong", name);
+        el(card, "span", rows.join("\n"));
+      }
+      const raw = el(dlg, "details");
+      el(raw, "summary", "Request data");
+      const out = el(raw, "textarea");
       out.value = payload;
       out.readOnly = true;
       out.rows = 3;
@@ -1487,13 +1630,14 @@
           await navigator.clipboard.writeText(payload);
           status.textContent = "Copied";
         } catch {
+          raw.open = true;
           out.select();
           status.textContent = "Use your device’s Copy command.";
         }
       });
       btn(
         bar,
-        "Save request",
+        "Export",
         () => {
           let link = el(dlg, "a");
           link.href = URL.createObjectURL(
@@ -1605,7 +1749,7 @@
       modal("Delete saved copy?");
       el(dlg, "p", "The current list will stay open until you reload.");
       btn(dlg, "Cancel", () => dlg.close());
-      btn(dlg, "Delete permanently", () => remove(false), "primary");
+      btn(dlg, "Delete", () => remove(false), "primary");
     };
     $("#load").inert = true;
     record("get")
