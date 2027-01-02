@@ -5,7 +5,11 @@
     content="width=device-width,initial-scale=1"
   /><meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none';form-action 'none'"
+    content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none';form-action 'none'"
+  /><link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' stroke='%23a5b4fc' stroke-width='2' fill='%23111113'/%3E%3Cpath d='M2 12a10 10 0 0 0 20 0Z' fill='%23a5b4fc'/%3E%3C/svg%3E"
   /><title>Akasha · Markdown editor</title>
   <style>
     * {
@@ -490,6 +494,9 @@
     #summary:empty {
       display: none;
     }
+    .bar:has(#saveDevice) {
+      margin-bottom: 16px;
+    }
   </style>
 
   <header>
@@ -509,8 +516,7 @@
     <small>MARKDOWN &nbsp; / &nbsp; TASKS</small>
     <h1>Load your list</h1>
     <p>
-      Paste a Markdown checklist or open a file. Tasks stay in this tab. Reload
-      to clear.
+      Paste a Markdown checklist or open a file. Reload clears unsaved changes.
     </p>
     <textarea
       spellcheck="false"
@@ -541,6 +547,11 @@
       </div>
       <nav></nav>
     </section>
+    <div class="bar">
+      <button id="saveDevice">Save on device</button
+      ><button id="erase" hidden>Delete saved copy</button
+      ><small id="deviceStatus" role="status"></small>
+    </div>
     <div id="track"><div id="fill"></div></div>
     <div class="tools">
       <button id="all">All</button><button id="openOnly">Open</button
@@ -550,7 +561,10 @@
     <div id="summary"></div>
     <main></main>
     <div id="details"></div>
-    <p>Edits stay in this tab. Review and export to request changes.</p>
+    <p>
+      Save again after changes to keep them. Review and export to request
+      changes.
+    </p>
     <footer hidden>
       <small id="count"></small><button id="undo">Undo</button
       ><label class="push"
@@ -677,6 +691,10 @@
         timeZone: "UTC",
       });
     function render() {
+      $("#deviceStatus").textContent =
+        lastSaved === JSON.stringify(draft)
+          ? "Saved on this device"
+          : "Unsaved in this tab";
       const snap = seed[day],
         tasks = snap.tasks.map((t) => {
           let id = key(t, day),
@@ -941,9 +959,12 @@
         "## Today\n- [ ] Pick up library books\n- [/] Sketch the garden\n## Waiting\n- [ ] Confirm delivery",
       );
     $("#clear").onclick = () => {
-      modal("Clear this list and its edits?");
+      modal("Clear the list and unsaved edits?");
       btn(dlg, "Keep editing", () => dlg.close());
-      btn(dlg, "Clear list", () => location.reload(), "primary");
+      if (lastSaved === undefined)
+        btn(dlg, "Clear tab", () => location.reload());
+      else
+        btn(dlg, "Clear and delete saved copy", () => remove(true), "primary");
     };
     $("#submit").onclick = () => {
       let edits = [],
@@ -1044,6 +1065,117 @@
           }
         });
     };
+    let lastSaved;
+    function record(action, value) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open("task-editor-device-v1", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("draft");
+        open.onblocked = open.onerror = () =>
+          reject(Error("Storage unavailable"));
+        open.onsuccess = () => {
+          const db = open.result;
+          try {
+            const tx = db.transaction(
+              "draft",
+              action === "get" ? "readonly" : "readwrite",
+            );
+            const store = tx.objectStore("draft");
+            const req =
+              action === "put" ? store.put(value, 1) : store[action](1);
+            tx.oncomplete = () => resolve(req.result);
+            tx.onabort = () => reject(tx.error);
+          } catch (e) {
+            reject(e);
+          } finally {
+            db.close();
+          }
+        };
+      });
+    }
+    function snapshot() {
+      return {
+        text: seed.map((s) => s.md).join("\n"),
+        draft,
+        day,
+        filter,
+        expanded: [...expanded],
+      };
+    }
+    async function save() {
+      const value = snapshot();
+      const saved = JSON.stringify(draft);
+      $("#saveDevice").disabled = true;
+      try {
+        await record("put", value);
+        lastSaved = saved;
+        $("#erase").hidden = false;
+        render();
+        hint("Saved. Refresh will reopen this list.");
+      } catch {
+        hint("Could not save. Check browser storage.");
+      } finally {
+        $("#saveDevice").disabled = false;
+      }
+    }
+    $("#saveDevice").onclick = () => {
+      if (lastSaved !== undefined) return save();
+      modal("Save in this browser?");
+      el(
+        dlg,
+        "p",
+        "This list will reopen automatically. Anyone using this browser profile and other pages on this site can read it. Save again to keep later edits.",
+      );
+      btn(dlg, "Cancel", () => dlg.close());
+      btn(
+        dlg,
+        "Save here",
+        () => {
+          dlg.close();
+          save();
+        },
+        "primary",
+      );
+    };
+    async function remove(clear) {
+      try {
+        await record("delete");
+        lastSaved = undefined;
+        $("#erase").hidden = true;
+        dlg.close();
+        if (clear) location.reload();
+        else {
+          render();
+          hint("Saved copy deleted. Current list stays open.");
+        }
+      } catch {
+        hint("Could not remove the saved list.");
+      }
+    }
+    $("#erase").onclick = () => {
+      modal("Delete saved copy?");
+      el(dlg, "p", "The current list will stay open until you reload.");
+      btn(dlg, "Cancel", () => dlg.close());
+      btn(dlg, "Delete permanently", () => remove(false), "primary");
+    };
+    $("#load").inert = true;
+    record("get")
+      .then((state) => {
+        if (!state) return;
+        parse(state.text);
+        draft = state.draft;
+        day = state.day;
+        filter = state.filter;
+        for (const [id, on] of state.expanded) expanded.set(id, on);
+        lastSaved = JSON.stringify(draft);
+        load(state.text);
+        $("#erase").hidden = false;
+        hint("Restored last save · Dry run on");
+      })
+      .catch(() => {
+        $("#error").textContent =
+          "Device recovery unavailable. You can still edit in memory.";
+      })
+      .finally(() => ($("#load").inert = false));
     window.addEventListener("pageshow", (e) => {
       if (e.persisted) location.reload();
       $("#input").value = "";
