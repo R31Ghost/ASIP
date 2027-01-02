@@ -497,6 +497,27 @@
     .bar:has(#saveDevice) {
       margin-bottom: 16px;
     }
+    .tools {
+      flex-wrap: wrap;
+    }
+    dialog select,
+    dialog input[type="text"] {
+      width: 100%;
+      display: block;
+      background: #111113;
+      color: inherit;
+      padding: 10px;
+      border: 1px solid #484853;
+      border-radius: 9px;
+      font: inherit;
+    }
+    #details button {
+      display: block;
+      width: 100%;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
   </style>
 
   <header>
@@ -516,7 +537,8 @@
     <small>MARKDOWN &nbsp; / &nbsp; TASKS</small>
     <h1>Load your list</h1>
     <p>
-      Paste a Markdown checklist or open a file. Reload clears unsaved changes.
+      Loading a list saves it automatically in this browser. Anyone using this
+      profile and other pages on this site can read it. Save again after edits.
     </p>
     <textarea
       spellcheck="false"
@@ -548,19 +570,21 @@
       <nav></nav>
     </section>
     <div class="bar">
-      <button id="saveDevice">Save on device</button
+      <button class="primary" id="newTask">+ Task</button
+      ><button id="saveDevice">Save on device</button
       ><button id="erase" hidden>Delete saved copy</button
       ><small id="deviceStatus" role="status"></small>
     </div>
     <div id="track"><div id="fill"></div></div>
     <div class="tools">
-      <button id="all">All</button><button id="openOnly">Open</button
+      <button id="focus" title="Open only Today and Overdue">Focus</button
+      ><button id="all">All</button><button id="openOnly">Open</button
       ><button id="doneOnly">Done</button
       ><button class="push" id="source">Markdown</button>
     </div>
     <div id="summary"></div>
-    <main></main>
     <div id="details"></div>
+    <main></main>
     <p>
       Save again after changes to keep them. Review and export to request
       changes.
@@ -619,6 +643,7 @@
       if (v.done === t.checked) delete v.done;
       if (v.due === (field(old, "due") ? old.due : t.due_date || ""))
         delete v.due;
+      if (v.planned === (t.planned_date || "")) delete v.planned;
       for (let k of ["note", "instruction"]) if (!v[k]?.trim()) delete v[k];
       if (Object.keys(v).length) draft[id] = v;
       else delete draft[id];
@@ -632,29 +657,37 @@
         [
           t.g,
           t.recurring ? "Recurring" : "",
-          t.planned_date ? "Planned " + t.planned_date : "",
+
           ...(t.project_tags || []),
           ...(t.tags || []),
         ]
           .filter(Boolean)
           .join(" · "),
       );
-      let d = el(el(dlg, "label", "Due date"), "input");
-      d.type = "date";
-      d.value = date;
-      let shortcuts = el(dlg, "div", null, "bar");
-      ["Today", "Tomorrow", "Clear"].forEach((s, i) =>
-        btn(
-          shortcuts,
-          s,
-          () =>
-            (d.value =
-              i === 2
-                ? ""
-                : new Date(Date.parse(seed[0].today) + i * 86400000)
-                    .toISOString()
-                    .slice(0, 10)),
-        ),
+      function dateField(label, date) {
+        let d = el(el(dlg, "label", label), "input");
+        d.type = "date";
+        d.value = date;
+        let shortcuts = el(dlg, "div", null, "bar");
+        ["Today", "Tomorrow", "Clear"].forEach((s, i) =>
+          btn(
+            shortcuts,
+            s,
+            () =>
+              (d.value =
+                i === 2
+                  ? ""
+                  : new Date(Date.parse(seed[0].today) + i * 86400000)
+                      .toISOString()
+                      .slice(0, 10)),
+          ),
+        );
+        return d;
+      }
+      const d = dateField("Due date", date);
+      const planned = dateField(
+        "Planned date",
+        draft[id]?.planned ?? t.planned_date ?? "",
       );
       let fields = {};
       for (let [k, label] of [
@@ -676,6 +709,7 @@
         () => {
           edit(id, {
             due: d.value,
+            planned: planned.value,
             instruction: fields.instruction.value,
             note: fields.note.value,
           });
@@ -690,6 +724,126 @@
         ...opts,
         timeZone: "UTC",
       });
+    function missing(v) {
+      let fields = [];
+      if (v.priority === null) fields.push("priority");
+      if (!v.category) fields.push("category");
+      if (
+        (v.important || v.mode !== "passive") &&
+        !v.planned_date &&
+        !v.due_date
+      )
+        fields.push("planned date or due date");
+      return fields;
+    }
+    function addTask(id) {
+      const old = draft[id]?.create || {};
+      modal(id ? "Edit new task" : "New task");
+      function field(label, type, prop) {
+        const input = el(
+          el(dlg, "label", label),
+          type === "textarea" ? "textarea" : "input",
+        );
+        if (type !== "textarea") input.type = type;
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        if (type === "checkbox") input.checked = !!old[prop];
+        else input.value = old[prop] ?? "";
+        return input;
+      }
+      function menu(label, prop, items) {
+        let x = el(el(dlg, "label", label), "select");
+        for (const [value, title] of items) x.add(new Option(title, value));
+        x.value = old[prop] ?? items[0][0];
+        return x;
+      }
+      const title = field("Task", "text", "task");
+      const state = el(dlg, "p");
+      state.role = "status";
+      state.style.color = "var(--ink)";
+      const priority = menu("Priority", "priority", [
+        ["", "Choose later"],
+        ["0", "0 · Emergency"],
+        ["1", "1 · Time critical"],
+        ["2", "2 · Routine"],
+        ["3", "3 · Optional"],
+      ]);
+      const category = menu("Category", "category", [
+        ["", "Choose later"],
+        ["work", "Work"],
+        ["admin", "Admin"],
+        ["social", "Social"],
+        ["personal", "Personal"],
+        ["long_term", "Long term"],
+      ]);
+      const planned = field("Planned date", "date", "planned_date"),
+        due = field("Due date", "date", "due_date");
+      const mode = menu("Mode", "mode", [
+        ["active", "Active"],
+        ["passive", "Passive"],
+      ]);
+      const important = field("Important ", "checkbox", "important");
+      const note = field("Note", "textarea", "notes");
+      const instruction = field(
+        "Instructions for the agent",
+        "textarea",
+        "instruction",
+      );
+      function values() {
+        return {
+          task: title.value.trim(),
+          priority: priority.value === "" ? null : Number(priority.value),
+          category: category.value || null,
+          planned_date: planned.value || null,
+          due_date: due.value || null,
+          mode: mode.value,
+          important: important.checked,
+          notes: note.value,
+          instruction: instruction.value,
+        };
+      }
+      function change(value) {
+        historyEdits.push(clone(draft));
+        if (value)
+          draft[id || "new-" + crypto.randomUUID()] = { create: value };
+        else delete draft[id];
+        dlg.close();
+        render();
+      }
+      const bar = el(dlg, "div", null, "bar");
+      if (id) btn(bar, "Remove", () => change(null));
+      btn(bar, "Cancel", () => dlg.close());
+      const submit = btn(
+        bar,
+        id ? "Update draft" : "Add to request",
+        () => change(values()),
+        "primary push",
+      );
+      function update() {
+        const v = values(),
+          needs = missing(v);
+        submit.disabled = !v.task;
+        state.textContent = !v.task
+          ? "Enter a task title."
+          : needs.length
+            ? "To process · For Open, add " + needs.join(", ")
+            : "Open · Ready for database validation";
+      }
+      for (const x of dlg.querySelectorAll("input,select,textarea"))
+        x.oninput = update;
+      update();
+      title.focus();
+    }
+    $("#newTask").onclick = () => addTask();
+    function pending() {
+      const rows = Object.entries(draft).filter(([, v]) => v.create);
+      if (!rows.length) return;
+      el(details, "h2", "New tasks · Pending review");
+      for (const [id, { create: v }] of rows) {
+        let row = btn(details, v.task, () => addTask(id), "name");
+        el(row, "small", missing(v).length ? " · To process" : " · Open");
+      }
+    }
     function render() {
       $("#deviceStatus").textContent =
         lastSaved === JSON.stringify(draft)
@@ -736,8 +890,10 @@
       toggle(["all", "openOnly", "doneOnly"], filter);
       main.replaceChildren();
       details.replaceChildren();
+      pending();
       let count = Object.keys(draft).length;
       $("footer").hidden = !count;
+      $("#undo").disabled = !historyEdits.length;
       $("#count").textContent = count + " edited";
       $("#submit").textContent = "Review";
       let groups = new Map();
@@ -826,12 +982,19 @@
           render();
         }),
     );
+    $("#focus").onclick = () => {
+      filter = 0;
+      for (const t of seed[day].tasks)
+        expanded.delete(JSON.stringify([day, t.g]));
+      render();
+    };
     $("#source").onclick = () => {
       modal("Original compact Markdown");
       el(dlg, "pre", seed[day].md);
     };
     $("#undo").onclick = () => {
-      draft = historyEdits.pop() || {};
+      if (!historyEdits.length) return;
+      draft = historyEdits.pop();
       render();
     };
     function parse(md) {
@@ -902,7 +1065,9 @@
             id: a?.id,
             updated_at: a?.updated_at,
             recurring: !!a?.recurring,
-            planned_date: a?.planned_date,
+            planned_date: a
+              ? a.planned_date
+              : raw.match(/\[planned(?:_date)?::\s*(\d{4}-\d\d-\d\d)\]/i)?.[1],
             tags,
           });
           if (tasks.length > 500) throw Error("Use at most 500 tasks per day.");
@@ -912,13 +1077,26 @@
         return { today, tasks, md: text };
       });
     }
-    function load(text) {
+    async function load(text, restoring = false) {
       try {
         seed = parse(text);
       } catch (e) {
         $("#error").textContent =
           e instanceof SyntaxError ? "Invalid task metadata." : e.message;
         return;
+      }
+      if (!restoring) {
+        $("#load").inert = true;
+        $("#error").textContent = "Saving list…";
+        try {
+          await record("put", snapshot());
+          lastSaved = JSON.stringify(draft);
+          $("#erase").hidden = false;
+        } catch {
+          hint("Storage unavailable. This list will not survive refresh.");
+        } finally {
+          $("#load").inert = false;
+        }
       }
       $("#input").value = "";
       $("#load").hidden = true;
@@ -970,6 +1148,36 @@
       let edits = [],
         report = [];
       for (let [k, v] of Object.entries(draft)) {
+        if (v.create) {
+          const { instruction, ...task } = v.create;
+          const expected = missing(task).length ? "to_process" : "open";
+          edits.push({
+            create: task,
+            request_id: k,
+            expected_status: expected,
+            ...(instruction.trim() ? { instruction } : {}),
+          });
+          report.push(
+            [
+              "New task · " + task.task,
+              expected === "open" ? "Expected: Open" : "Expected: To process",
+              "Priority: " +
+                (task.priority ?? "unset") +
+                " · " +
+                (task.category || "uncategorized"),
+              task.mode + (task.important ? " · important" : ""),
+              "Planned: " +
+                (task.planned_date || "unset") +
+                " · Due: " +
+                (task.due_date || "unset"),
+              task.notes ? "Note: " + task.notes : "",
+              instruction ? "Instruction: " + instruction : "",
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          );
+          continue;
+        }
         let s = seed.find((s) => s.tasks.some((t) => t.local === k)),
           t = s.tasks.find((t) => t.local === k);
         let edit = t.id
@@ -985,6 +1193,7 @@
               line: s.tasks.indexOf(t) + 1,
               listDate: s.today,
               originalDue: t.due_date || null,
+              originalPlanned: t.planned_date || null,
               marker: t.status,
             };
         let lines = [t.task];
@@ -997,6 +1206,15 @@
           edit.due_date = v.due || null;
           lines.push(
             "Due: " + (t.due_date || "unset") + " → " + (v.due || "unset"),
+          );
+        }
+        if (field(v, "planned")) {
+          edit.planned_date = v.planned || null;
+          lines.push(
+            "Planned: " +
+              (t.planned_date || "unset") +
+              " → " +
+              (v.planned || "unset"),
           );
         }
         if (v.instruction) {
@@ -1162,12 +1380,13 @@
       .then((state) => {
         if (!state) return;
         parse(state.text);
+        historyEdits = [];
         draft = state.draft;
         day = state.day;
         filter = state.filter;
         for (const [id, on] of state.expanded) expanded.set(id, on);
         lastSaved = JSON.stringify(draft);
-        load(state.text);
+        load(state.text, true);
         $("#erase").hidden = false;
         hint("Restored last save · Dry run on");
       })
